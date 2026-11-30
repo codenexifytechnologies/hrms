@@ -20,7 +20,8 @@ public sealed class RegularizeInput
 public sealed record PunchResult(PunchDirection Direction, DateTime LocalTime, DateOnly AttendanceDate);
 
 public sealed record TodayStatus(DateOnly Date, bool IsClockedIn, int WorkedMinutes, AttendanceStatus Status, string? ShiftName,
-    TimeOnly? ShiftStart, TimeOnly? ShiftEnd, IReadOnlyList<(PunchDirection Direction, DateTime LocalTime)> Punches, bool IsWorkingDay, string? HolidayName);
+    TimeOnly? ShiftStart, TimeOnly? ShiftEnd, IReadOnlyList<(PunchDirection Direction, DateTime LocalTime)> Punches, bool IsWorkingDay, string? HolidayName,
+    int UtcOffsetMinutes = 330);
 
 public sealed record AttendanceRow(int EmployeeId, string Name, string Code, string? Department, AttendanceStatus Status,
     DateTime? FirstInLocal, DateTime? LastOutLocal, int WorkedMinutes, int LateMinutes, int OvertimeMinutes, bool IsRegularized, string? Remarks);
@@ -35,6 +36,10 @@ public sealed class AttendanceRegister
     public required IReadOnlyList<DateOnly> Dates { get; init; }
     public required IReadOnlyList<RegisterRow> Rows { get; init; }
 }
+
+public sealed record MyAttendanceDay(DateOnly Date, AttendanceStatus Status, DateTime? FirstInLocal, DateTime? LastOutLocal, int WorkedMinutes, int LateMinutes,
+    int OvertimeMinutes, bool IsRegularized);
+public sealed record MyAttendanceMonth(int Year, int Month, DateOnly Today, IReadOnlyList<MyAttendanceDay> Days);
 
 public sealed record DaySummary(int Present, int HalfDay, int Absent, int OnLeave, int Late, int NotMarked, int Off);
 
@@ -52,6 +57,8 @@ public interface IAttendanceService
     Task RecalculateRangeAsync(IReadOnlyCollection<int>? employeeIds, DateOnly from, DateOnly to, CancellationToken ct = default);
     Task<(IReadOnlyList<AttendanceRow> Rows, DaySummary Summary)> DayAsync(DateOnly date, int? departmentId, string? search, CancellationToken ct = default);
     Task<AttendanceRegister> RegisterAsync(int year, int month, int? departmentId, IReadOnlyCollection<int>? employeeIds = null, CancellationToken ct = default);
+    /// <summary>One employee's days in a month (recomputed up to today), for the self-service calendar.</summary>
+    Task<MyAttendanceMonth> MonthForEmployeeAsync(int employeeId, int year, int month, CancellationToken ct = default);
     Task<Result> RegularizeAsync(int employeeId, RegularizeInput input, CancellationToken ct = default);
     Task<Result> ClearRegularizationAsync(int employeeId, DateOnly date, CancellationToken ct = default);
     Task<ExportFile> ExportRegisterAsync(int year, int month, int? departmentId, CancellationToken ct = default);
@@ -161,7 +168,8 @@ public sealed class AttendanceService(IAppDbContext db, ICurrentContext context,
         return new TodayStatus(date, punches.LastOrDefault()?.Direction == PunchDirection.In, day?.WorkedMinutes ?? 0,
             day?.Status ?? AttendanceStatus.NotMarked, shift?.Name, shift?.StartTime, shift?.EndTime,
             punches.Select(p => (p.Direction, org.ToLocal(p.TimestampUtc))).ToList(),
-            calendar.IsWorkingDay(employeeId, date), calendar.HolidayFor(employeeId, date)?.Name);
+            calendar.IsWorkingDay(employeeId, date), calendar.HolidayFor(employeeId, date)?.Name,
+            (int)org.Zone.GetUtcOffset(clock.UtcNow).TotalMinutes);
     }
 
     public async Task RecalculateRangeAsync(IReadOnlyCollection<int>? employeeIds, DateOnly from, DateOnly to, CancellationToken ct = default)
@@ -295,6 +303,18 @@ public sealed class AttendanceService(IAppDbContext db, ICurrentContext context,
             list.Count(r => r.LateMinutes > 0), list.Count(r => r.Status == AttendanceStatus.NotMarked),
             list.Count(r => r.Status is AttendanceStatus.Holiday or AttendanceStatus.WeeklyOff));
         return (list, summary);
+    }
+
+    public async Task<MyAttendanceMonth> MonthForEmployeeAsync(int employeeId, int year, int month, CancellationToken ct = default)
+    {
+        var org = await db.OrgClockAsync(OrgId, clock, ct);
+        var from = new DateOnly(year, month, 1);
+        var to = from.AddMonths(1).AddDays(-1);
+        await RecalculateRangeAsync([employeeId], from, to, ct); // stops at today
+        var rows = await db.Attendance.AsNoTracking().Where(a => a.EmployeeId == employeeId && a.Date >= from && a.Date <= to).OrderBy(a => a.Date).ToListAsync(ct);
+        var days = rows.Select(a => new MyAttendanceDay(a.Date, a.Status, a.FirstInUtc is { } fi ? org.ToLocal(fi) : null, a.LastOutUtc is { } lo ? org.ToLocal(lo) : null,
+            a.WorkedMinutes, a.LateMinutes, a.OvertimeMinutes, a.IsRegularized)).ToList();
+        return new MyAttendanceMonth(year, month, org.Today, days);
     }
 
     public async Task<AttendanceRegister> RegisterAsync(int year, int month, int? departmentId, IReadOnlyCollection<int>? employeeIds = null, CancellationToken ct = default)

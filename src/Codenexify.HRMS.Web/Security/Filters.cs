@@ -14,7 +14,13 @@ public sealed class RequirePermissionAttribute(string permission) : Attribute, I
     {
         var user = context.HttpContext.User;
         if (user.Identity?.IsAuthenticated != true) return; // the policy produces the challenge
-        if (!user.HasPermission(Permission)) context.Result = new ForbidResult();
+        if (user.HasPermission(Permission)) return;
+        // API callers (the mobile app) get a plain 403; a ForbidResult would redirect them to the website's access-denied page.
+        var isApi = context.ActionDescriptor is Microsoft.AspNetCore.Mvc.Controllers.ControllerActionDescriptor d
+                    && d.ControllerTypeInfo.IsDefined(typeof(ApiControllerAttribute), true);
+        context.Result = isApi
+            ? new ObjectResult(new ProblemDetails { Status = 403, Title = "Not allowed", Detail = "You don't have permission for this." }) { StatusCode = 403 }
+            : new ForbidResult();
     }
 }
 

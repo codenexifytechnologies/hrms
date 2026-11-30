@@ -25,7 +25,7 @@ first Super Admin (from `Seed:SuperAdminEmail` / `Seed:SuperAdminPassword`; Deve
 | `/org` | Organization Admin portal |
 | `/me` | Personal area for every organization user |
 | `/superadmin` | Main Super Admin Control Center |
-| `/api/v1/auth/token`, `/api/v1/me` | Mobile / integration API (JWT bearer) |
+| `/api/v1/...` | Mobile app / integration API (JWT bearer): `auth/token`, `auth/refresh`, `auth/logout`, `auth/forgot-password` (anonymous, always 202), `ping` (anonymous), `me` (+ `password`, `sessions`), `me/leave`, `me/attendance`, `me/payslips`, `me/notifications`, `me/tasks`, `me/holidays`, `approvals`, `wall`, `directory`, and for HR `hr/dashboard`, `hr/employees`, `hr/attendance`, `hr/leave`. See `mobile/README.md`. |
 
 Run tests: `dotnet test` (SQLite in-memory; includes HTTP-level portal-separation tests).
 
@@ -37,15 +37,38 @@ Run tests: `dotnet test` (SQLite in-memory; includes HTTP-level portal-separatio
 | `Seed__SuperAdminEmail`, `Seed__SuperAdminPassword` | First Super Admin (used only when no platform user exists) |
 | `DataProtection__KeysPath` | Folder for Data Protection keys (cookies, encrypted TOTP secrets). Must be persistent and backed up. |
 | `Storage__LocalRoot` | Folder for uploaded employee documents (default `App_Data/uploads` under the site). Keep it outside the web root, back it up with the database, and give the app-pool identity write access. |
+| `Cors__MobileWebOrigins__0`, `__1`… | Browser addresses allowed to call the API (only the mobile app's web preview needs this, e.g. `http://localhost:8081`; the phone apps don't). Empty in production. |
+| `RateLimiting__LoginPerMinute` | Password sign-ins per IP per minute (default 10). App session renewals have their own, looser limit. |
 | `Database__AutoMigrate` | `true` applies migrations at start; set `false` if DBAs deploy scripts. With `false` the app refuses to start while the database is missing a migration, naming the missing ones. Starting data is seeded either way. |
 | `BackgroundJobs__Enabled` | Subscription lifecycle job (hourly) |
 | `Security__MaxFailedLogins`, `Security__LockoutMinutes` | Lockout policy |
 | `Platform__ProductName`, `Platform__SupportEmail` | Branding and support contact |
+| `Platform__PublicUrl` | **Required on live servers** for emailed links (password reset from the website and the mobile app, invitations), e.g. `https://hrms.codenexifytechnologies.com`. Without it no reset email is sent (only Development falls back to the request's own address). Email itself is sent through the SMTP settings in Control Center → Platform settings. |
 | `Platform__AllowDataReset` | Allows Control Center → System & maintenance → **Reset all data**. `false` in `appsettings.json`, `true` only in `appsettings.Development.json`. Leave it off on live servers. |
 | `Platform__DataResetBackupFolder` | Optional folder (on the SQL Server machine) for the automatic backup taken before a reset; default is SQL Server's own backup folder |
 
 Never commit production secrets; use environment variables in IIS (`web.config` `<environmentVariables>`),
 Plesk *ASP.NET Core settings*, or a secret store.
+
+### Keep the site awake (first-request speed)
+IIS stops an idle site after 20 minutes by default; the next visitor (or the mobile app) then waits several seconds
+while it starts, migrates and seeds (measured: ~6.4 s on the first request vs 25–80 ms afterwards). On the server set the
+site's application pool to **Idle Time-out = 0** and **Start Mode = AlwaysRunning**, and the site's **Preload Enabled = True**
+(IIS Manager → Application Pools → Advanced Settings; in Plesk: Hosting & DNS → Dedicated IIS Application Pool). The mobile
+app also calls the anonymous `GET /api/v1/ping` at launch so a sleeping site starts while its splash plays.
+
+### Push notifications (mobile app)
+Every in-app notification (approvals, payslips, tasks, announcements…) is also pushed to the user's signed-in phones
+through Firebase Cloud Messaging, within ~15 seconds. Until both parts below are set, push is simply off.
+1. In the [Firebase console](https://console.firebase.google.com) create a project (free) and add an **Android app** with
+   package name `com.codenexify.hrms`.
+2. **App:** download its `google-services.json` into `mobile/` (next to `app.json`) and build the APK
+   (`mobile\scripts\build-apk.ps1`). The file is git-ignored.
+3. **Server:** Project settings → Service accounts → *Generate new private key*. Copy the JSON to the server, outside the
+   web root (e.g. `D:\secrets\hrms-firebase.json`), and set `Push:FcmServiceAccountFile` in `appsettings.json` (or the
+   environment variable `Push__FcmServiceAccountFile`) to its path. Restart the site.
+Phones register their token after sign-in (`PUT /api/v1/me/push-token`); signed-out, revoked or uninstalled devices stop
+receiving pushes automatically.
 
 ## Database
 * Migrations live in `src/Codenexify.HRMS.Infrastructure/Persistence/Migrations`.
@@ -69,7 +92,7 @@ Plesk *ASP.NET Core settings*, or a secret store.
     overwrite changes. Without these scripts the app still seeds default starting data and the Super Admin from
     `Seed__SuperAdminEmail` / `Seed__SuperAdminPassword` on first start.
 * Idempotent script per release (to upgrade step by step): `dotnet ef migrations script <Previous> <New> --idempotent -p src/Codenexify.HRMS.Infrastructure -s src/Codenexify.HRMS.Infrastructure -o database/<file>.sql`
-  (scripts: `database/001_InitialPlatform.sql`, `database/002_CoreHr.sql`, `database/003_TimeAttendance.sql`, `database/004_Payroll.sql`, `database/005_Billing.sql`, `database/006_Support.sql`, `database/007_Engagement.sql`, `database/008_Letters.sql`, `database/009_PayrollExtras.sql`, `database/010_Strength.sql`, `database/011_StrengthPass2.sql`, `database/012_BrandDefaults.sql`, `database/013_PasswordReset.sql`, `database/014_LegalPages.sql`, `database/015_PerksAndBenefits.sql`, `database/016_GoalsAndReviews.sql`, `database/017_FeedbackAndOneOnOnes.sql`, `database/018_ValuesAndSkills.sql`, `database/019_PromotionsAndPips.sql`, `database/020_CompensationAndCalibration.sql`, `database/021_WorkflowAndReports.sql`, `database/022_HeadcountAndPreboarding.sql`).
+  (scripts: `database/001_InitialPlatform.sql`, `database/002_CoreHr.sql`, `database/003_TimeAttendance.sql`, `database/004_Payroll.sql`, `database/005_Billing.sql`, `database/006_Support.sql`, `database/007_Engagement.sql`, `database/008_Letters.sql`, `database/009_PayrollExtras.sql`, `database/010_Strength.sql`, `database/011_StrengthPass2.sql`, `database/012_BrandDefaults.sql`, `database/013_PasswordReset.sql`, `database/014_LegalPages.sql`, `database/015_PerksAndBenefits.sql`, `database/016_GoalsAndReviews.sql`, `database/017_FeedbackAndOneOnOnes.sql`, `database/018_ValuesAndSkills.sql`, `database/019_PromotionsAndPips.sql`, `database/020_CompensationAndCalibration.sql`, `database/021_WorkflowAndReports.sql`, `database/022_HeadcountAndPreboarding.sql`, `database/023_MobileSessions.sql`).
 * **Brand:** logo files live in `wwwroot/img/brand` (PNG/WebP originals plus SVG marks); the colour tokens
   (`--cnx-navy` #0B1F3A, `--cnx-blue` #1F5EFF, `--cnx-blue-light` #5B8CFF for dark mode) are at the top of `wwwroot/css/app.css`.
   Client portals still use each organization's own brand colour (Company profile), defaulting to Codenexify blue.

@@ -60,6 +60,14 @@ public sealed class LeaveApiController(IEmployeeService employees, ILeaveService
         return r.Succeeded ? Ok(new { id = r.Value }) : FromResult(r);
     }
 
+    /// <summary>Working days the request would take (weekends and holidays excluded), before applying.</summary>
+    [HttpPost("preview")]
+    public async Task<IActionResult> Preview(LeaveApplyInput input, CancellationToken ct)
+    {
+        if (await MyEmployeeIdAsync(ct) is not int me) return NotLinked();
+        return Ok(new { days = await leave.PreviewDaysAsync(me, input, ct) });
+    }
+
     [HttpPost("{id:int}/cancel")]
     public async Task<IActionResult> Cancel(int id, CancellationToken ct)
     {
@@ -73,11 +81,49 @@ public sealed class LeaveApiController(IEmployeeService employees, ILeaveService
 }
 
 [Route("api/v1/me/attendance"), RequireFeature(FeatureCodes.Attendance)]
-public sealed class AttendanceApiController(IEmployeeService employees, IAttendanceService attendance) : SelfServiceApiController(employees)
+public sealed class AttendanceApiController(IEmployeeService employees, IAttendanceService attendance, IRegularizationService regularizations) : SelfServiceApiController(employees)
 {
+    internal static object Regularization(RegularizationRow r) => new
+    {
+        r.Id, r.EmployeeId, r.EmployeeName, r.EmployeeCode, r.Date, requestedStatus = r.RequestedStatus.ToString(), inTime = r.InTime?.ToString("HH:mm"), outTime = r.OutTime?.ToString("HH:mm"),
+        r.Reason, status = r.Status.ToString(), r.CreatedAtUtc, r.DecidedBy, r.DecisionNotes,
+        currentStatus = r.CurrentStatus?.ToString(), currentFirstIn = r.CurrentFirstInUtc, currentLastOut = r.CurrentLastOutUtc
+    };
+
+    /// <summary>My attendance correction requests, newest first.</summary>
+    [HttpGet("regularizations")]
+    public async Task<IActionResult> MyRegularizations(CancellationToken ct)
+    {
+        if (await MyEmployeeIdAsync(ct) is not int me) return NotLinked();
+        return Ok((await regularizations.MineAsync(me, ct)).Select(Regularization));
+    }
+
+    public sealed record RegularizationRequestBody(DateOnly Date, string? Status, string? InTime, string? OutTime, string? Reason);
+
+    /// <summary>Asks to correct a day (missed punch, wrong time). Times are "HH:mm"; status "Present" (default) or "HalfDay".</summary>
+    [HttpPost("regularizations")]
+    public async Task<IActionResult> RequestRegularization(RegularizationRequestBody body, CancellationToken ct)
+    {
+        if (await MyEmployeeIdAsync(ct) is not int me) return NotLinked();
+        static TimeOnly? Time(string? s) => TimeOnly.TryParseExact(s?.Trim(), "HH:mm", out var t) ? t : null;
+        if ((!string.IsNullOrWhiteSpace(body.InTime) && Time(body.InTime) is null) || (!string.IsNullOrWhiteSpace(body.OutTime) && Time(body.OutTime) is null))
+            return Problem(statusCode: StatusCodes.Status422UnprocessableEntity, title: "Request rejected", detail: "Use 24-hour times like 09:30.");
+        var status = Enum.TryParse<Domain.Time.AttendanceStatus>(body.Status, true, out var s) ? s : Domain.Time.AttendanceStatus.Present;
+        var r = await regularizations.RequestAsync(me, new RegularizationInput { Date = body.Date, Status = status, InTime = Time(body.InTime), OutTime = Time(body.OutTime), Reason = body.Reason ?? "" }, ct);
+        return r.Succeeded ? Ok(new { id = r.Value }) : FromResult(r);
+    }
+
+    [HttpPost("regularizations/{id:int}/cancel")]
+    public async Task<IActionResult> CancelRegularization(int id, CancellationToken ct)
+    {
+        if (await MyEmployeeIdAsync(ct) is not int me) return NotLinked();
+        return FromResult(await regularizations.CancelAsync(me, id, ct));
+    }
+
     private static object Today(TodayStatus s) => new
     {
-        s.Date, s.IsClockedIn, s.WorkedMinutes, status = s.Status.ToString(), s.ShiftName, s.ShiftStart, s.ShiftEnd, s.IsWorkingDay, s.HolidayName,
+        // UtcOffsetMinutes: the organization's time zone right now (e.g. 330 for Asia/Kolkata), so apps show org time on any device.
+        s.Date, s.IsClockedIn, s.WorkedMinutes, status = s.Status.ToString(), s.ShiftName, s.ShiftStart, s.ShiftEnd, s.IsWorkingDay, s.HolidayName, s.UtcOffsetMinutes,
         punches = s.Punches.Select(p => new { direction = p.Direction.ToString(), at = p.LocalTime })
     };
 
@@ -86,6 +132,23 @@ public sealed class AttendanceApiController(IEmployeeService employees, IAttenda
     {
         if (await MyEmployeeIdAsync(ct) is not int me) return NotLinked();
         return Ok(Today(await attendance.TodayAsync(me, ct)));
+    }
+
+    /// <summary>The calendar month: each recorded day's status, first in, last out and minutes worked (days after today are not included).</summary>
+    [HttpGet("month")]
+    public async Task<IActionResult> Month(int year, int month, CancellationToken ct)
+    {
+        if (await MyEmployeeIdAsync(ct) is not int me) return NotLinked();
+        if (year is < 2000 or > 2100 || month is < 1 or > 12) return BadRequest();
+        var m = await attendance.MonthForEmployeeAsync(me, year, month, ct);
+        return Ok(new
+        {
+            m.Year, m.Month, m.Today,
+            days = m.Days.Select(d => new { d.Date, status = d.Status.ToString(), firstIn = d.FirstInLocal, lastOut = d.LastOutLocal, d.WorkedMinutes, d.LateMinutes, d.OvertimeMinutes, d.IsRegularized }),
+            totalWorkedMinutes = m.Days.Sum(d => d.WorkedMinutes),
+            presentDays = m.Days.Count(d => d.Status == Domain.Time.AttendanceStatus.Present) + 0.5m * m.Days.Count(d => d.Status is Domain.Time.AttendanceStatus.HalfDay or Domain.Time.AttendanceStatus.HalfDayLeave),
+            lateDays = m.Days.Count(d => d.LateMinutes > 0)
+        });
     }
 
     /// <param name="Selfie">Base64 JPEG (max 400 KB) when the organization requires selfie clock-in.</param>

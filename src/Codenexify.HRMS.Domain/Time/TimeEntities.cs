@@ -170,6 +170,26 @@ public class OvertimeRequest : TenantEntity
     public string? DecisionNotes { get; set; }
 }
 
+public enum RegularizationStatus { Pending, Approved, Rejected, Cancelled }
+
+/// <summary>An employee's request to correct a day's attendance (missed punch, wrong time); approval regularizes the day.</summary>
+public class RegularizationRequest : TenantEntity
+{
+    public int EmployeeId { get; set; }
+    public Employee Employee { get; set; } = null!;
+    public DateOnly Date { get; set; }
+    /// <summary>Present or HalfDay.</summary>
+    public AttendanceStatus RequestedStatus { get; set; } = AttendanceStatus.Present;
+    public TimeOnly? InTime { get; set; }
+    public TimeOnly? OutTime { get; set; }
+    public string Reason { get; set; } = string.Empty;
+    public RegularizationStatus Status { get; set; } = RegularizationStatus.Pending;
+    public int? ApproverUserId { get; set; }
+    public string? DecidedBy { get; set; }
+    public DateTime? DecidedAtUtc { get; set; }
+    public string? DecisionNotes { get; set; }
+}
+
 /// <summary>In-app notification for one user.</summary>
 public class Notification : TenantEntity
 {
@@ -181,4 +201,6 @@ public class Notification : TenantEntity
     public DateTime? ReadAtUtc { get; set; }
     /// <summary>Waiting for the email dispatcher (which honours the plan and the user's preference).</summary>
     public bool EmailPending { get; set; }
+    /// <summary>Waiting for the push dispatcher (sent to the user's signed-in phones).</summary>
+    public bool PushPending { get; set; }
 }

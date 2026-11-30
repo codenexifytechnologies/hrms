@@ -123,8 +123,15 @@ public sealed class LeaveController(ILeaveService leave, IStructureService struc
 }
 
 [RequireFeature(FeatureCodes.Attendance), RequirePermission(TenantPermissions.AttendanceView)]
-public sealed class AttendanceController(IAttendanceService attendance, IStructureService structure, IOvertimeService overtime) : OrgController
+public sealed class AttendanceController(IAttendanceService attendance, IStructureService structure, IOvertimeService overtime, IRegularizationService corrections) : OrgController
 {
+    [HttpPost, RequirePermission(TenantPermissions.AttendanceManage)]
+    public async Task<IActionResult> Correction(int id, bool approve, string? notes, CancellationToken ct)
+    {
+        Flash(await corrections.DecideAsync(id, approve, notes, asHr: true, ct), approve ? "Attendance corrected." : "Correction rejected.");
+        return Redirect("/org/attendance#corrections");
+    }
+
     public async Task<IActionResult> Index(DateOnly? date, int? departmentId, string? search, OvertimeStatus? otStatus = OvertimeStatus.Pending, CancellationToken ct = default)
     {
         var today = await attendance.TodayForOrganizationAsync(ct);
@@ -138,6 +145,7 @@ public sealed class AttendanceController(IAttendanceService attendance, IStructu
         ViewBag.Departments = (await structure.LookupsAsync(ct)).Departments;
         ViewBag.OtStatus = otStatus;
         ViewBag.Overtime = await overtime.ListAsync(otStatus, 1, ct);
+        ViewBag.Corrections = await corrections.PendingAllAsync(ct);
         return View(rows);
     }
 

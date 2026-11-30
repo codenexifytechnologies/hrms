@@ -1,0 +1,20 @@
+@using Codenexify.HRMS.Application.Time
+@using Codenexify.HRMS.Domain.Time
+@model RegularizationRow
+@* One attendance-correction request: who, which day, what the day shows now and what is asked for. Shared by the manager's and HR's lists. *@
+@{
+    string T(DateTime? t) => t?.ToString("HH:mm") ?? "—";
+}
+<div class="d-flex flex-wrap justify-content-between gap-2">
+    <div><strong>@Model.EmployeeName</strong> <span class="small text-muted">@Model.EmployeeCode</span>
+        <div class="small">@Model.Date.ToString("dddd, dd MMM yyyy")</div></div>
+    <div class="d-flex gap-4 small">
+        <div><div class="text-muted text-uppercase" style="font-size:.7rem">Now</div>
+            @if (Model.CurrentStatus is { } cs) { <partial name="_AttendanceStatus" model="cs" /> } else { <span class="text-muted">Not marked</span> }
+            <div>@T(Model.CurrentFirstInUtc) – @T(Model.CurrentLastOutUtc)</div></div>
+        <div><div class="text-muted text-uppercase" style="font-size:.7rem">Asked for</div>
+            <span class="fw-semibold">@(Model.RequestedStatus == AttendanceStatus.HalfDay ? "Half day" : "Present")</span>
+            <div class="fw-semibold">@(Model.InTime?.ToString("HH:mm") ?? "—") – @(Model.OutTime?.ToString("HH:mm") ?? "—")</div></div>
+    </div>
+</div>
+<div class="small text-muted mt-1">“@Model.Reason”</div>

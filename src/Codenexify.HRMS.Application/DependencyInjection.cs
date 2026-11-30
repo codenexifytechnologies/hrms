@@ -19,6 +19,7 @@ public static class DependencyInjection
         services.AddScoped<IOrganizationService, OrganizationService>();
         services.AddScoped<IPlatformAuthService, PlatformAuthService>();
         services.AddScoped<ITenantAuthService, TenantAuthService>();
+        services.AddScoped<IMobileSessionService, MobileSessionService>();
         services.AddScoped<IPlatformUserService, PlatformUserService>();
         services.AddScoped<ITenantAdminService, TenantAdminService>();
         services.AddScoped<IAuditQueryService, AuditQueryService>();
@@ -32,6 +33,7 @@ public static class DependencyInjection
         services.AddScoped<Time.ILeaveService, Time.LeaveService>();
         services.AddScoped<Time.IShiftService, Time.ShiftService>();
         services.AddScoped<Time.IOvertimeService, Time.OvertimeService>();
+        services.AddScoped<Time.IRegularizationService, Time.RegularizationService>();
         services.AddScoped<Time.IGamificationService, Time.GamificationService>();
         services.AddScoped<Time.ISelfServiceNav, Time.SelfServiceNav>();
         services.AddScoped<Payroll.IStatutoryRuleService, Payroll.StatutoryRuleService>();
@@ -50,6 +52,7 @@ public static class DependencyInjection
         services.AddScoped<Engagement.IProfileChangeService, Engagement.ProfileChangeService>();
         services.AddScoped<Engagement.IPeopleService, Engagement.PeopleService>();
         services.AddScoped<Engagement.INotificationDispatcher, Engagement.NotificationDispatcher>();
+        services.AddScoped<Engagement.IPushDispatcher, Engagement.PushDispatcher>();
         services.AddScoped<Documents.ILetterService, Documents.LetterService>();
         services.AddScoped<Payroll.IPayrollAdjustmentService, Payroll.PayrollAdjustmentService>();
         services.AddScoped<Payroll.IExpenseService, Payroll.ExpenseService>();

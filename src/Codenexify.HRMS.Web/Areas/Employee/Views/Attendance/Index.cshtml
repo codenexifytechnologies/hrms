@@ -6,6 +6,12 @@
     var today = (DateOnly)ViewBag.Today;
     var status = (TodayStatus)ViewBag.Status;
     var overtime = (IReadOnlyList<OvertimeRow>)ViewBag.Overtime;
+    var corrections = (IReadOnlyList<RegularizationRow>)ViewBag.Corrections;
+    var oldest = today.AddDays(-RegularizationService.MaxDaysBack);
+    string CorrectionBadge(RegularizationStatus s) => s switch
+    {
+        RegularizationStatus.Pending => "PendingVerification", RegularizationStatus.Approved => "Active", RegularizationStatus.Rejected => "Expired", _ => "Cancelled"
+    };
     var first = new DateOnly(register.Year, register.Month, 1);
     var prev = first.AddMonths(-1);
     var next = first.AddMonths(1);
@@ -30,6 +36,29 @@
                 <div><div class="fs-3 fw-bold text-warning">@Model.LateDays</div><div class="small text-muted">Late</div></div>
             </div></div>
         }
+        <div class="card mt-3"><div class="card-header d-flex justify-content-between align-items-center">
+                <span>My correction requests</span><span class="small text-muted">Missed a punch? Use <strong>Correct</strong> on the day.</span></div>
+            @if (corrections.Count == 0) { <div class="card-body small text-muted">No corrections requested.</div> }
+            else
+            {
+                <ul class="list-group list-group-flush">@foreach (var c in corrections.Take(8))
+                {
+                    <li class="list-group-item bg-transparent d-flex justify-content-between gap-2">
+                        <div class="small">
+                            <strong>@c.Date.ToString("ddd, dd MMM")</strong> · @(c.InTime?.ToString("HH:mm") ?? "—") – @(c.OutTime?.ToString("HH:mm") ?? "—")@(c.RequestedStatus == AttendanceStatus.HalfDay ? " · half day" : "")
+                            <div class="text-muted">@(c.Status == RegularizationStatus.Rejected && c.DecisionNotes is not null ? $"{c.DecidedBy}: {c.DecisionNotes}" : c.DecidedBy is not null ? $"by {c.DecidedBy}" : c.Reason)</div>
+                        </div>
+                        <div class="text-end text-nowrap">
+                            <span class="badge-status st-@CorrectionBadge(c.Status)">@(c.Status == RegularizationStatus.Cancelled ? "Withdrawn" : c.Status.ToString())</span>
+                            @if (c.Status == RegularizationStatus.Pending)
+                            {
+                                <form method="post" action="/me/attendance/withdrawcorrection?id=@c.Id" asp-antiforgery="true" class="mt-1"><button class="btn btn-sm btn-link p-0 text-danger" type="submit">Withdraw</button></form>
+                            }
+                        </div>
+                    </li>
+                }</ul>
+            }
+        </div>
     </div>
     <div class="col-lg-7">
         <div class="card"><div class="card-header">Daily record</div>
@@ -37,7 +66,7 @@
             else
             {
                 <div class="table-responsive"><table class="table table-sm table-hover">
-                    <thead><tr><th>Date</th><th>Status</th>@if (showOt) { <th></th> }</tr></thead>
+                    <thead><tr><th>Date</th><th>Status</th>@if (showOt) { <th></th> }<th></th></tr></thead>
                     <tbody>@foreach (var d in register.Dates.Where(d => d <= today).Reverse())
                     {
                         if (!Model.Days.TryGetValue(d, out var st)) { continue; }
@@ -55,6 +84,13 @@
                                     }
                                 </td>
                             }
+                            <td class="text-end small">
+                                @if (corrections.Any(c => c.Date == d && c.Status == RegularizationStatus.Pending)) { <span class="badge-status st-PendingVerification">Correction pending</span> }
+                                else if (d >= oldest)
+                                {
+                                    <button class="btn btn-sm btn-link p-0" data-bs-toggle="modal" data-bs-target="#corrModal" data-set-date="@d.ToString("yyyy-MM-dd")" data-set-label="@d.ToString("ddd, dd MMM")"><i class="bi bi-pencil-square me-1"></i>Correct</button>
+                                }
+                            </td>
                         </tr>
                     }</tbody>
                 </table></div>
@@ -62,6 +98,19 @@
         </div>
     </div>
 </div>
+<div class="modal fade" id="corrModal" tabindex="-1"><div class="modal-dialog"><form class="modal-content" method="post" action="/me/attendance/requestcorrection" asp-antiforgery="true">
+    <div class="modal-header"><h5 class="modal-title">Correct attendance · <span data-bind="label"></span></h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body row g-3"><input type="hidden" name="Date" data-bind="date" />
+        <p class="small text-muted mb-0">Forgot to clock in or out, or the time is wrong? Your manager (or HR) reviews this and the day is updated once approved.</p>
+        <div class="col-12"><label class="form-label" for="corrStatus">Mark the day as</label>
+            <select id="corrStatus" name="Status" class="form-select"><option value="Present">Present</option><option value="HalfDay">Half day</option></select></div>
+        <div class="col-6"><label class="form-label" for="corrIn">In time</label><input id="corrIn" name="InTime" type="time" class="form-control" /></div>
+        <div class="col-6"><label class="form-label" for="corrOut">Out time</label><input id="corrOut" name="OutTime" type="time" class="form-control" /></div>
+        <div class="col-12"><label class="form-label" for="corrReason">What happened?</label>
+            <input id="corrReason" name="Reason" class="form-control" required minlength="5" maxlength="500" placeholder="e.g. Forgot to clock out, phone battery died" /></div>
+    </div>
+    <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-accent" type="submit">Send for approval</button></div>
+</form></div></div>
 @if (showOt)
 {
     <div class="modal fade" id="otModal" tabindex="-1"><div class="modal-dialog"><form class="modal-content" method="post" action="/me/attendance/claimovertime" asp-antiforgery="true">

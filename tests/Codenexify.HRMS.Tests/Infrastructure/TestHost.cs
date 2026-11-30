@@ -68,6 +68,20 @@ public sealed class FakeEmailSender : Application.Billing.IEmailSender
     }
 }
 
+/// <summary>Records push notifications instead of sending them; tokens in <see cref="Dead"/> answer "unregistered".</summary>
+public sealed class FakePushSender : Application.Engagement.IPushSender
+{
+    public List<Application.Engagement.PushMessage> Sent { get; } = [];
+    public HashSet<string> Dead { get; } = [];
+    public bool IsConfigured => true;
+    public Task<Application.Engagement.PushOutcome> SendAsync(Application.Engagement.PushMessage message, CancellationToken ct = default)
+    {
+        if (Dead.Contains(message.Token)) return Task.FromResult(Application.Engagement.PushOutcome.InvalidToken);
+        lock (Sent) Sent.Add(message);
+        return Task.FromResult(Application.Engagement.PushOutcome.Sent);
+    }
+}
+
 /// <summary>Records SMS codes instead of sending them.</summary>
 public sealed class FakeSmsSender : Application.Identity.ISmsSender
 {

@@ -71,6 +71,7 @@ public interface IAppDbContext
     DbSet<Domain.Time.AttendancePunch> AttendancePunches { get; }
     DbSet<Domain.Time.AttendanceDay> Attendance { get; }
     DbSet<Domain.Time.OvertimeRequest> OvertimeRequests { get; }
+    DbSet<Domain.Time.RegularizationRequest> RegularizationRequests { get; }
     DbSet<Domain.Time.Notification> Notifications { get; }
 
     DbSet<Domain.Payroll.StatutoryRateSet> StatutoryRateSets { get; }
@@ -139,6 +140,7 @@ public interface IAppDbContext
     DbSet<Domain.Strength.ReportSchedule> ReportSchedules { get; }
     DbSet<Domain.Strength.LoginOtp> LoginOtps { get; }
     DbSet<Domain.Identity.PasswordResetToken> PasswordResetTokens { get; }
+    DbSet<Domain.Identity.MobileSession> MobileSessions { get; }
     DbSet<Domain.Platform.LegalPage> LegalPages { get; }
     DbSet<Domain.Benefits.BenefitPlan> BenefitPlans { get; }
     DbSet<Domain.Benefits.BenefitEnrollment> BenefitEnrollments { get; }

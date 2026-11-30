@@ -38,6 +38,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentContex
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<LoginAudit> LoginAudits => Set<LoginAudit>();
     public DbSet<Domain.Identity.PasswordResetToken> PasswordResetTokens => Set<Domain.Identity.PasswordResetToken>();
+    public DbSet<Domain.Identity.MobileSession> MobileSessions => Set<Domain.Identity.MobileSession>();
     public DbSet<LegalPage> LegalPages => Set<LegalPage>();
     public DbSet<Domain.Benefits.BenefitPlan> BenefitPlans => Set<Domain.Benefits.BenefitPlan>();
     public DbSet<Domain.Benefits.BenefitEnrollment> BenefitEnrollments => Set<Domain.Benefits.BenefitEnrollment>();
@@ -102,6 +103,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentContex
     public DbSet<Domain.Time.AttendancePunch> AttendancePunches => Set<Domain.Time.AttendancePunch>();
     public DbSet<Domain.Time.AttendanceDay> Attendance => Set<Domain.Time.AttendanceDay>();
     public DbSet<Domain.Time.OvertimeRequest> OvertimeRequests => Set<Domain.Time.OvertimeRequest>();
+    public DbSet<Domain.Time.RegularizationRequest> RegularizationRequests => Set<Domain.Time.RegularizationRequest>();
     public DbSet<Domain.Time.Notification> Notifications => Set<Domain.Time.Notification>();
 
     public DbSet<Domain.Payroll.StatutoryRateSet> StatutoryRateSets => Set<Domain.Payroll.StatutoryRateSet>();

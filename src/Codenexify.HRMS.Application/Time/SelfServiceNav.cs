@@ -39,11 +39,12 @@ public sealed class SelfServiceNav(IAppDbContext db, ICurrentContext context) : 
             IsManager = db.Employees.Any(r => r.Status != EmployeeStatus.Exited && r.ReportingManager != null && r.ReportingManager.UserId == uid),
             Leave = db.LeaveApplications.Count(a => a.ApproverUserId == uid && a.Status == LeaveStatus.Pending),
             Overtime = db.OvertimeRequests.Count(x => x.ApproverUserId == uid && x.Status == OvertimeStatus.Pending),
+            Corrections = db.RegularizationRequests.Count(x => x.ApproverUserId == uid && x.Status == RegularizationStatus.Pending),
             Unread = db.Notifications.Count(n => n.UserId == uid && !n.IsRead),
             ProfileChanges = countProfileChanges ? db.ProfileChangeRequests.Count(r => r.Status == ProfileChangeStatus.Pending) : 0
         }).FirstAsync(ct);
 
         return _cached = new SelfServiceInfo(row.Id, row.Name, row.BrandColor, row.Status,
-            row.EmployeeId, row.IsManager, row.Leave + row.Overtime, row.Unread, row.ProfileChanges);
+            row.EmployeeId, row.IsManager, row.Leave + row.Overtime + row.Corrections, row.Unread, row.ProfileChanges);
     }
 }

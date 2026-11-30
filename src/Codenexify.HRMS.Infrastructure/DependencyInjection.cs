@@ -50,11 +50,14 @@ public static class DependencyInjection
             c.Timeout = TimeSpan.FromSeconds(20);
         });
         services.AddSingleton<ISmsSender, Msg91SmsSender>();
+        services.AddHttpClient(FcmPushSender.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(20));
+        services.AddSingleton<Application.Engagement.IPushSender, FcmPushSender>();
 
         if (runBackgroundJobs)
         {
             services.AddHostedService<BillingJob>();
             services.AddHostedService<NotificationEmailJob>();
+            services.AddHostedService<PushNotificationJob>();
             services.AddHostedService<SubscriptionLifecycleJob>();
             services.AddHostedService<TimeAttendanceJob>();
         }

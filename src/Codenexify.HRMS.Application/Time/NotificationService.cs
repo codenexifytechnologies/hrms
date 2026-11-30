@@ -22,7 +22,7 @@ public sealed class NotificationService(IAppDbContext db, ICurrentContext contex
     public void Queue(IEnumerable<int> userIds, string title, string message, string? link)
     {
         foreach (var uid in userIds.Distinct())
-            db.Notifications.Add(new Notification { UserId = uid, Title = title, Message = message.Length > 500 ? message[..500] : message, Link = link, EmailPending = true });
+            db.Notifications.Add(new Notification { UserId = uid, Title = title, Message = message.Length > 500 ? message[..500] : message, Link = link, EmailPending = true, PushPending = true });
     }
 
     public async Task<IReadOnlyList<int>> UsersWithPermissionAsync(string permission, CancellationToken ct = default) =>

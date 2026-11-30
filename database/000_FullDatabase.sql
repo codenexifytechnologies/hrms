@@ -1,6 +1,6 @@
 /* =====================================================================================================================
-   Codenexify HRMS - full database script (schema for every module, 22 migrations, latest: 20261114093445_HeadcountAndPreboarding)
-   Generated 2026-11-16 21:52 by database/Generate-FullDatabaseScript.ps1. Do not edit by hand.
+   Codenexify HRMS - full database script (schema for every module, 25 migrations, latest: 20261129151140_AttendanceRegularization)
+   Generated 2026-11-29 20:49 by database/Generate-FullDatabaseScript.ps1. Do not edit by hand.
 
    USE IT FOR
      * A brand-new database: creates every table, index and key in one go (instead of running 001-0NN one by one).
@@ -7365,6 +7365,171 @@ IF NOT EXISTS (
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
     VALUES (N'20261114093445_HeadcountAndPreboarding', N'9.0.10');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261124063939_MobileSessions'
+)
+BEGIN
+    CREATE TABLE [MobileSessions] (
+        [Id] bigint NOT NULL IDENTITY,
+        [OrganizationId] int NOT NULL,
+        [UserId] int NOT NULL,
+        [TokenHash] varchar(64) NOT NULL,
+        [PreviousTokenHash] varchar(64) NULL,
+        [SecurityStamp] nvarchar(64) NOT NULL,
+        [DeviceName] nvarchar(100) NULL,
+        [Platform] nvarchar(20) NULL,
+        [CreatedAtUtc] datetime2 NOT NULL,
+        [LastUsedAtUtc] datetime2 NOT NULL,
+        [ExpiresAtUtc] datetime2 NOT NULL,
+        [AbsoluteExpiresAtUtc] datetime2 NOT NULL,
+        [RevokedAtUtc] datetime2 NULL,
+        [RevokedReason] nvarchar(100) NULL,
+        [LastIp] nvarchar(64) NULL,
+        CONSTRAINT [PK_MobileSessions] PRIMARY KEY ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261124063939_MobileSessions'
+)
+BEGIN
+    CREATE INDEX [IX_MobileSessions_OrganizationId_UserId_RevokedAtUtc] ON [MobileSessions] ([OrganizationId], [UserId], [RevokedAtUtc]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261124063939_MobileSessions'
+)
+BEGIN
+    CREATE INDEX [IX_MobileSessions_PreviousTokenHash] ON [MobileSessions] ([PreviousTokenHash]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261124063939_MobileSessions'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_MobileSessions_TokenHash] ON [MobileSessions] ([TokenHash]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261124063939_MobileSessions'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261124063939_MobileSessions', N'9.0.10');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129131918_PushNotifications'
+)
+BEGIN
+    ALTER TABLE [Notifications] ADD [PushPending] bit NOT NULL DEFAULT CAST(0 AS bit);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129131918_PushNotifications'
+)
+BEGIN
+    ALTER TABLE [MobileSessions] ADD [PushToken] varchar(512) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129131918_PushNotifications'
+)
+BEGIN
+    ALTER TABLE [MobileSessions] ADD [PushTokenUpdatedAtUtc] datetime2 NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129131918_PushNotifications'
+)
+BEGIN
+    EXEC(N'CREATE INDEX [IX_Notifications_PushPending] ON [Notifications] ([PushPending]) WHERE [PushPending] = 1');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129131918_PushNotifications'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261129131918_PushNotifications', N'9.0.10');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129151140_AttendanceRegularization'
+)
+BEGIN
+    CREATE TABLE [RegularizationRequests] (
+        [Id] int NOT NULL IDENTITY,
+        [EmployeeId] int NOT NULL,
+        [Date] date NOT NULL,
+        [RequestedStatus] nvarchar(40) NOT NULL,
+        [InTime] time NULL,
+        [OutTime] time NULL,
+        [Reason] nvarchar(500) NOT NULL,
+        [Status] nvarchar(40) NOT NULL,
+        [ApproverUserId] int NULL,
+        [DecidedBy] nvarchar(200) NULL,
+        [DecidedAtUtc] datetime2 NULL,
+        [DecisionNotes] nvarchar(500) NULL,
+        [CreatedAtUtc] datetime2 NOT NULL,
+        [CreatedBy] nvarchar(200) NULL,
+        [UpdatedAtUtc] datetime2 NULL,
+        [UpdatedBy] nvarchar(200) NULL,
+        [OrganizationId] int NOT NULL,
+        [IsDeleted] bit NOT NULL,
+        [DeletedAtUtc] datetime2 NULL,
+        [DeletedBy] nvarchar(200) NULL,
+        CONSTRAINT [PK_RegularizationRequests] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_RegularizationRequests_Employees_EmployeeId] FOREIGN KEY ([EmployeeId]) REFERENCES [Employees] ([Id]) ON DELETE NO ACTION,
+        CONSTRAINT [FK_RegularizationRequests_Organizations_OrganizationId] FOREIGN KEY ([OrganizationId]) REFERENCES [Organizations] ([Id]) ON DELETE NO ACTION,
+        CONSTRAINT [FK_RegularizationRequests_Users_ApproverUserId] FOREIGN KEY ([ApproverUserId]) REFERENCES [Users] ([Id]) ON DELETE NO ACTION
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129151140_AttendanceRegularization'
+)
+BEGIN
+    CREATE INDEX [IX_RegularizationRequests_ApproverUserId_Status] ON [RegularizationRequests] ([ApproverUserId], [Status]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129151140_AttendanceRegularization'
+)
+BEGIN
+    CREATE INDEX [IX_RegularizationRequests_EmployeeId_Date] ON [RegularizationRequests] ([EmployeeId], [Date]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129151140_AttendanceRegularization'
+)
+BEGIN
+    CREATE INDEX [IX_RegularizationRequests_OrganizationId_Status] ON [RegularizationRequests] ([OrganizationId], [Status]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129151140_AttendanceRegularization'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261129151140_AttendanceRegularization', N'9.0.10');
 END;
 
 COMMIT;

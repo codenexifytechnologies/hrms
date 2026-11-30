@@ -29,8 +29,27 @@ public abstract class SelfServiceController(IEmployeeService employees) : Contro
 }
 
 [RequireFeature(FeatureCodes.Attendance)]
-public sealed class AttendanceController(IEmployeeService employees, IAttendanceService attendance, IOvertimeService overtime) : SelfServiceController(employees)
+public sealed class AttendanceController(IEmployeeService employees, IAttendanceService attendance, IOvertimeService overtime, IRegularizationService corrections)
+    : SelfServiceController(employees)
 {
+    /// <summary>Asks the manager (or HR) to correct a day: missed punch, wrong time.</summary>
+    [HttpPost]
+    public async Task<IActionResult> RequestCorrection(RegularizationInput correction, CancellationToken ct)
+    {
+        if (await MyEmployeeIdAsync(ct) is not int me) return NotLinked();
+        var r = await corrections.RequestAsync(me, correction, ct);
+        Flash(r, "Correction sent to your manager for approval.");
+        return Redirect($"/me/attendance?year={correction.Date.Year}&month={correction.Date.Month}");
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> WithdrawCorrection(int id, CancellationToken ct)
+    {
+        if (await MyEmployeeIdAsync(ct) is not int me) return NotLinked();
+        Flash(await corrections.CancelAsync(me, id, ct), "Correction request withdrawn.");
+        return Redirect("/me/attendance");
+    }
+
     [HttpPost]
     public async Task<IActionResult> Punch(decimal? latitude, decimal? longitude, int? accuracy, string? selfie, CancellationToken ct)
     {
@@ -52,6 +71,7 @@ public sealed class AttendanceController(IEmployeeService employees, IAttendance
         ViewBag.Today = today;
         ViewBag.Status = await attendance.TodayAsync(me, ct);
         ViewBag.Overtime = await overtime.ForEmployeeAsync(me, y, m, ct);
+        ViewBag.Corrections = await corrections.MineAsync(me, ct);
         ViewBag.Register = register;
         return View(register.Rows.FirstOrDefault());
     }
@@ -109,15 +129,23 @@ public sealed class LeaveController(IEmployeeService employees, ILeaveService le
     }
 }
 
-/// <summary>Leave and overtime requests where the signed-in user is the reporting manager.</summary>
-public sealed class ApprovalsController(IEmployeeService employees, ILeaveService leave, IOvertimeService overtime, IAttendanceService attendance)
-    : SelfServiceController(employees)
+/// <summary>Leave, overtime and attendance-correction requests where the signed-in user is the reporting manager.</summary>
+public sealed class ApprovalsController(IEmployeeService employees, ILeaveService leave, IOvertimeService overtime, IAttendanceService attendance,
+    IRegularizationService corrections) : SelfServiceController(employees)
 {
+    [HttpPost]
+    public async Task<IActionResult> Correction(int id, bool approve, string? notes, CancellationToken ct)
+    {
+        Flash(await corrections.DecideAsync(id, approve, notes, asHr: false, ct), approve ? "Attendance corrected." : "Correction rejected.");
+        return Redirect("/me/approvals");
+    }
+
     public async Task<IActionResult> Index(CancellationToken ct)
     {
         var uid = User.GetUserId()!.Value;
         ViewBag.Leave = await leave.PendingForApproverAsync(uid, ct);
         ViewBag.Overtime = await overtime.PendingForApproverAsync(uid, ct);
+        ViewBag.Corrections = await corrections.PendingForApproverAsync(uid, ct);
         if (await MyEmployeeIdAsync(ct) is int me)
         {
             var today = await attendance.TodayForOrganizationAsync(ct);

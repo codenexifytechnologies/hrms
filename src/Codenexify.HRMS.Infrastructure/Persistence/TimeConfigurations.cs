@@ -136,6 +136,22 @@ internal sealed class OvertimeRequestConfiguration : IEntityTypeConfiguration<Ov
     }
 }
 
+internal sealed class RegularizationRequestConfiguration : IEntityTypeConfiguration<RegularizationRequest>
+{
+    public void Configure(EntityTypeBuilder<RegularizationRequest> b)
+    {
+        TenantConfig.Base(b, "RegularizationRequests");
+        b.HasOne(x => x.Employee).WithMany().HasForeignKey(x => x.EmployeeId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<User>().WithMany().HasForeignKey(x => x.ApproverUserId).OnDelete(DeleteBehavior.Restrict);
+        b.Property(x => x.Reason).HasMaxLength(500).IsRequired();
+        b.Property(x => x.DecidedBy).HasMaxLength(200);
+        b.Property(x => x.DecisionNotes).HasMaxLength(500);
+        b.HasIndex(x => new { x.EmployeeId, x.Date });
+        b.HasIndex(x => new { x.OrganizationId, x.Status });
+        b.HasIndex(x => new { x.ApproverUserId, x.Status });
+    }
+}
+
 internal sealed class NotificationConfiguration : IEntityTypeConfiguration<Notification>
 {
     public void Configure(EntityTypeBuilder<Notification> b)
@@ -147,5 +163,6 @@ internal sealed class NotificationConfiguration : IEntityTypeConfiguration<Notif
         b.Property(x => x.Link).HasMaxLength(300);
         b.HasIndex(x => new { x.UserId, x.IsRead });
         b.HasIndex(x => x.EmailPending).HasFilter("[EmailPending] = 1");
+        b.HasIndex(x => x.PushPending).HasFilter("[PushPending] = 1");
     }
 }

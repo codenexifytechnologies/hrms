@@ -8,6 +8,7 @@
     var departments = (IReadOnlyList<LookupItem>)ViewBag.Departments;
     var overtime = (PagedResult<OvertimeRow>)ViewBag.Overtime;
     var otStatus = ViewBag.OtStatus as OvertimeStatus?;
+    var corrections = (IReadOnlyList<RegularizationRow>)ViewBag.Corrections;
     var canManage = User.HasPermission(TenantPermissions.AttendanceManage);
     var features = await FeatureAccess.GetEnabledFeaturesAsync(User.GetOrganizationId()!.Value);
     var showOt = features.Contains(FeatureCodes.Overtime);
@@ -25,6 +26,8 @@
 <ul class="nav nav-tabs mb-3" role="tablist">
     <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#daily" type="button">Daily view</button></li>
     @if (showOt) { <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#overtime" type="button">Overtime claims</button></li> }
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#corrections" type="button">Correction requests
+        @if (corrections.Count > 0) { <span class="badge rounded-pill text-bg-warning ms-1">@corrections.Count</span> }</button></li>
 </ul>
 
 <div class="tab-content">
@@ -116,6 +119,29 @@
         </div>
     </div>
 }
+<div class="tab-pane fade" id="corrections">
+    <p class="small text-muted">Employees' requests to correct a day (missed punch, wrong time). Requests go to the reporting manager first; those without a manager wait here. HR can decide any of them.</p>
+    <div class="card">
+        @if (corrections.Count == 0) { <div class="empty-state"><i class="bi bi-check2-all"></i>No pending correction requests.</div> }
+        else
+        {
+            <ul class="list-group list-group-flush">@foreach (var c in corrections)
+            {
+                <li class="list-group-item bg-transparent">
+                    <partial name="_CorrectionRequest" model="c" />
+                    @if (canManage)
+                    {
+                        <div class="d-flex gap-2 mt-2">
+                            <form method="post" action="/org/attendance/correction?id=@c.Id&approve=true" asp-antiforgery="true"><button class="btn btn-sm btn-soft" type="submit">Approve</button></form>
+                            <form method="post" action="/org/attendance/correction?id=@c.Id&approve=false" asp-antiforgery="true" class="d-flex gap-1">
+                                <input name="notes" class="form-control form-control-sm" placeholder="Reason" required aria-label="Reason" /><button class="btn btn-sm btn-outline-danger" type="submit">Reject</button></form>
+                        </div>
+                    }
+                </li>
+            }</ul>
+        }
+    </div>
+</div>
 </div>
 
 @if (canManage)

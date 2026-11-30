@@ -24,7 +24,7 @@ The same reset is now built into the Control Center: System & maintenance → Da
 | 2026-11-14 | Perks & benefits screen check (Foundation, trial). Has one plan, "Group health insurance". | `benefitsqa` | `admin@benefitsqa.test` | `Qa-71821358eb!9` |
 | 2026-11-14 | Employee "Priya Tester" (EMP0001) in the same company, enrolled in the health plan with a spouse | `benefitsqa` | `priya@benefitsqa.test` | `Qb-71821358eb!9` |
 | 2026-11-14 | Goals & reviews check (Growth plan, trial). Company goal "Grow revenue by 30%", review cycle "H2 2026 review" (active) | `growthqa` | `admin@growthqa.test` | `Qa-71821358eb!9` |
-| 2026-11-14 | Manager "Mira Manager" (EMP0001, reviewed by HR); has not signed in yet, so the first sign-in asks for a new password | `growthqa` | `mira@growthqa.test` | `Qa-71821358eb!9` |
+| 2026-11-14 | Manager "Mira Manager" (EMP0001, reviewed by HR). Password changed on first sign-in in the mobile app on 2026-11-24; approved Ravi's leave there | `growthqa` | `mira@growthqa.test` | `Qm-71821358eb!9` |
 | 2026-11-14 | Employee "Ravi Report" (EMP0002, reports to Mira); self-review submitted, gave Mira feedback and a "Customer first" shout-out, has a fortnightly 1:1 with her, rated himself Advanced in Excel; on an active improvement plan (test data) | `growthqa` | `ravi@growthqa.test` | `Qb-71821358eb!9` |
 
 Other growthqa test data (2026-11-14): department "Sales"; headcount plan "FY 2026-27" (approved) with one "Account
@@ -37,3 +37,5 @@ pre-boarding through the welcome link sent to `neha.personal@example.test` (made
 |---|---|---|---|
 | 2026-11-12 | Phase 4 self-service verification (trial org, later moved to Strength) | `qawall` | `admin@qawall.test` |
 | 2026-11-12 | Phase 4 — employee "Ravi Kumar" in the same org | `qawall` | `ravi@qawall.test` |
+
+Mobile app test data (2026-11-24, growthqa): Ravi clocked in on 24 Nov from the app; his casual leave 1–2 Dec 2026 ("Mobile app test: family function") was applied in the app and approved by Mira in the app.

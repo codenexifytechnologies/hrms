@@ -163,12 +163,14 @@ public static class AuthSetup
 /// <summary>Issues short-lived JWTs for tenant users (mobile apps / integrations).</summary>
 public sealed class TokenService(Microsoft.Extensions.Options.IOptions<JwtOptions> options)
 {
-    public (string Token, DateTime ExpiresUtc) Issue(AuthenticatedPrincipal principal)
+    public (string Token, DateTime ExpiresUtc) Issue(AuthenticatedPrincipal principal, long? mobileSessionId = null)
     {
         var o = options.Value;
         var identity = PrincipalFactory.Create(principal, Schemes.Bearer);
+        var claims = identity.Claims.ToList();
+        if (mobileSessionId is long sid) claims.Add(new Claim(ClaimNames.MobileSession, sid.ToString(System.Globalization.CultureInfo.InvariantCulture)));
         var expires = DateTime.UtcNow.AddMinutes(o.LifetimeMinutes);
-        var token = new JwtSecurityToken(o.Issuer, o.Audience, identity.Claims, DateTime.UtcNow, expires,
+        var token = new JwtSecurityToken(o.Issuer, o.Audience, claims, DateTime.UtcNow, expires,
             new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(o.Key)), SecurityAlgorithms.HmacSha256));
         return (new JwtSecurityTokenHandler().WriteToken(token), expires);
     }

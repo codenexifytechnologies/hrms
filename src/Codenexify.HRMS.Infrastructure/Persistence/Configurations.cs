@@ -261,6 +261,25 @@ internal sealed class PasswordResetTokenConfiguration : IEntityTypeConfiguration
     }
 }
 
+internal sealed class MobileSessionConfiguration : IEntityTypeConfiguration<Domain.Identity.MobileSession>
+{
+    public void Configure(EntityTypeBuilder<Domain.Identity.MobileSession> b)
+    {
+        b.ToTable("MobileSessions");
+        b.Property(x => x.TokenHash).HasMaxLength(64).IsUnicode(false).IsRequired();
+        b.Property(x => x.PreviousTokenHash).HasMaxLength(64).IsUnicode(false);
+        b.Property(x => x.SecurityStamp).HasMaxLength(64).IsRequired();
+        b.Property(x => x.DeviceName).HasMaxLength(100);
+        b.Property(x => x.Platform).HasMaxLength(20);
+        b.Property(x => x.RevokedReason).HasMaxLength(100);
+        b.Property(x => x.LastIp).HasMaxLength(64);
+        b.Property(x => x.PushToken).HasMaxLength(512).IsUnicode(false);
+        b.HasIndex(x => x.TokenHash).IsUnique();
+        b.HasIndex(x => x.PreviousTokenHash);
+        b.HasIndex(x => new { x.OrganizationId, x.UserId, x.RevokedAtUtc });
+    }
+}
+
 internal sealed class LoginAuditConfiguration : IEntityTypeConfiguration<LoginAudit>
 {
     public void Configure(EntityTypeBuilder<LoginAudit> b)

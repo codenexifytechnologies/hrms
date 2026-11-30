@@ -29,6 +29,8 @@ public static class ClaimNames
     public const string SecurityStamp = "cnx:stamp";
     public const string Permission = "cnx:perm";
     public const string MustChangePassword = "cnx:mcp";
+    /// <summary>Mobile session id in app access tokens (to mark "this device" and sign it out).</summary>
+    public const string MobileSession = "cnx:msid";
     /// <summary>Present only on a Codenexify staff member's read-only support session (value = session id).</summary>
     public const string SupportSession = "cnx:support";
     public const string SupportUntil = "cnx:support-until";
