@@ -24,4 +24,10 @@
     <Content Update="appsettings.Development.json" CopyToPublishDirectory="Never" />
   </ItemGroup>
 
+  <ItemGroup Condition="Exists('App_Data\firebase-service-account.json')">
+    <!-- Firebase key for push notifications (Push:FcmServiceAccountFile): goes out with the build so the server can send pushes.
+         App_Data is never served to browsers. -->
+    <None Include="App_Data\firebase-service-account.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
