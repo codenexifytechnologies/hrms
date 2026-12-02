@@ -44,19 +44,50 @@ async function createChannels() {
   await Notifications.deleteNotificationChannelAsync('default').catch(() => undefined); // the first build's generic channel
 }
 
-/** Asks for permission (once) and sends this phone's push token to the server. Silent when push isn't available. */
-async function register(): Promise<void> {
-  if (!native) return;
+/**
+ * The token last sent to the server in this run of the app. On Android, getDevicePushTokenAsync() also fires the
+ * push-token listener; with the listener calling register() again, the app sent the token in an endless loop,
+ * hundreds of requests a minute, until the server's per-user limit refused everything else (screens stuck on loading).
+ * Now a token is sent only when it differs from the last one sent, and only one registration runs at a time.
+ */
+let sentToken: string | null = null;
+let channelsReady = false;
+let running: Promise<void> | null = null;
+
+async function send(token: unknown) {
+  if (typeof token !== 'string' || !token || token === sentToken) return;
+  sentToken = token; // claimed before the request, so the listener firing meanwhile doesn't send it again
   try {
-    if (Platform.OS === 'android') await createChannels();
-    let { status, canAskAgain } = await Notifications.getPermissionsAsync();
-    if (status !== 'granted' && canAskAgain) ({ status } = await Notifications.requestPermissionsAsync());
-    if (status !== 'granted') return;
-    const token = await Notifications.getDevicePushTokenAsync(); // FCM token on Android (needs google-services.json in the build)
-    if (typeof token.data === 'string' && token.data) await api('/api/v1/me/push-token', { method: 'PUT', body: { token: token.data } });
-  } catch {
-    // No Firebase config in this build, Play services missing, or offline: the app works without push.
+    await api('/api/v1/me/push-token', { method: 'PUT', body: { token } });
+  } catch (e) {
+    sentToken = null; // try again next time the app comes to the foreground
+    throw e;
   }
+}
+
+/** Asks for permission (once) and sends this phone's push token to the server if it changed. Silent when push isn't available. */
+function register(): Promise<void> {
+  if (!native) return Promise.resolve();
+  running ??= (async () => {
+    try {
+      if (Platform.OS === 'android' && !channelsReady) { await createChannels(); channelsReady = true; }
+      let { status, canAskAgain } = await Notifications.getPermissionsAsync();
+      if (status !== 'granted' && canAskAgain) ({ status } = await Notifications.requestPermissionsAsync());
+      if (status !== 'granted') return;
+      const token = await Notifications.getDevicePushTokenAsync(); // FCM token on Android (needs google-services.json in the build)
+      await send(token.data);
+    } catch {
+      // No Firebase config in this build, Play services missing, or offline: the app works without push.
+    } finally {
+      running = null;
+    }
+  })();
+  return running;
+}
+
+/** Forget what was sent, so the next sign-in registers this phone for the new session. */
+export function resetPushRegistration() {
+  sentToken = null;
 }
 
 function open(response: Notifications.NotificationResponse | null | undefined) {
@@ -71,10 +102,12 @@ export function usePushNotifications() {
   const qc = useQueryClient();
   useEffect(() => {
     if (!native) return;
+    resetPushRegistration(); // mounted once per sign-in: the new session needs the token even if it didn't change
     void register();
-    // Re-send when the app returns to the foreground (covers permission granted in Settings and a new sign-in session).
+    // Check again when the app returns to the foreground (permission granted in Settings); sent only if the token changed.
     const appState = AppState.addEventListener('change', (s) => { if (s === 'active') void register(); });
-    const tokenChanged = Notifications.addPushTokenListener(() => void register());
+    // A genuinely new token (Firebase rotated it): send that token directly; never call register() from here.
+    const tokenChanged = Notifications.addPushTokenListener((t) => { send(t.data).catch(() => undefined); });
     const received = Notifications.addNotificationReceivedListener(() => {
       void qc.invalidateQueries({ queryKey: ['notifications'] });
       void qc.invalidateQueries({ queryKey: ['me'] });

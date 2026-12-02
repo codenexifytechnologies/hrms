@@ -33,6 +33,20 @@ const defaultServer = (): string => {
   return (process.env.EXPO_PUBLIC_API_URL || fromConfig || 'http://localhost:5080').replace(/\/+$/, '');
 };
 
+/**
+ * A server saved on the phone that a release build must not use: plain http, or a local/private address (a developer's
+ * PC). It survives app updates, so an address typed once while testing kept every later APK away from the live site
+ * ("Can't reach the server") even though the build had the right one. Development builds keep any address.
+ */
+const unusableInRelease = (url: string): boolean => {
+  if (__DEV__) return false;
+  const m = /^(https?):\/\/([^/:]+)/i.exec(url.trim());
+  if (!m) return true;
+  const [, scheme, host] = m;
+  if (scheme.toLowerCase() !== 'https') return true;
+  return /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|0\.0\.0\.0|\[?::1\]?$)/i.test(host) || host.endsWith('.local');
+};
+
 let server: string | null = null;
 let access: string | null = null;
 let accessExpires = 0;
@@ -44,6 +58,15 @@ export const session = {
   async load() {
     // One parallel round of keychain reads instead of four in a row: this is on the launch path.
     const [s, a, exp, r] = await Promise.all([storage.get(KEYS.server), storage.get(KEYS.access), storage.get(KEYS.accessExpires), storage.get(KEYS.refresh)]);
+    if (s && unusableInRelease(s)) {
+      // Forget it, and the session made with it: those tokens belong to another server.
+      await Promise.all([storage.remove(KEYS.server), storage.remove(KEYS.access), storage.remove(KEYS.accessExpires), storage.remove(KEYS.refresh)]);
+      server = defaultServer();
+      access = null;
+      accessExpires = 0;
+      refresh = null;
+      return { hasSession: false };
+    }
     server = s ?? defaultServer();
     access = a;
     accessExpires = Number(exp ?? 0);
@@ -55,6 +78,7 @@ export const session = {
   },
   async setServer(url: string) {
     server = url.trim().replace(/\/+$/, '');
+    if (unusableInRelease(server)) server = defaultServer();
     await storage.set(KEYS.server, server);
   },
   get refreshToken() {

@@ -17,7 +17,8 @@ export function createQueryClient() {
       queries: {
         staleTime: 20_000,
         gcTime: DAY,
-        retry: (count, error) => !(error instanceof ApiError && [400, 401, 402, 403, 404, 409, 422].includes(error.status)) && count < 1,
+        // 429 (too many requests) is not retried either: retrying only adds to the load that caused it.
+        retry: (count, error) => !(error instanceof ApiError && [400, 401, 402, 403, 404, 409, 422, 429].includes(error.status)) && count < 1,
       },
     },
   });
