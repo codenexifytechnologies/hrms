@@ -96,6 +96,14 @@ public sealed class StrengthPass2Tests : IAsyncLifetime
         Assert.False((await As<ITenantAdminService, Result>(_org, hr.Value, a => a.UpdateUserAsync(_admin, new TenantUserInput { FullName = "Owner", Email = "admin@acme.test", RoleIds = [orgAdminRole] }))).Succeeded);
         // The Organization Admin is unrestricted.
         Assert.True((await As<ITenantAdminService, Result<int>>(_org, _admin, a => a.CreateRoleAsync(new RoleInput { Name = "Payroll lead", PermissionIds = [P(TenantPermissions.PayrollManage)] }))).Succeeded);
+        // …and can make another user an Organization Admin, both on a new account and on an existing one.
+        var coAdmin = await As<ITenantAdminService, Result<int>>(_org, _admin, a => a.CreateUserAsync(new TenantUserInput { FullName = "Cora Admin", Email = "cora@acme.test", Password = "Welcome@123", RoleIds = [orgAdminRole] }));
+        Assert.True(coAdmin.Succeeded, coAdmin.Error);
+        var promote = await As<ITenantAdminService, Result>(_org, _admin, a => a.UpdateUserAsync(hr.Value, new TenantUserInput { FullName = "Hema HR", Email = "hema@acme.test", IsActive = true, RoleIds = [hrAdminRole, orgAdminRole] }));
+        Assert.True(promote.Succeeded, promote.Error);
+        // A second Organization Admin (not the owner) is unrestricted too.
+        var third = await As<ITenantAdminService, Result<int>>(_org, coAdmin.Value, a => a.CreateUserAsync(new TenantUserInput { FullName = "Tara Admin", Email = "tara@acme.test", Password = "Welcome@123", RoleIds = [orgAdminRole] }));
+        Assert.True(third.Succeeded, third.Error);
     }
 
     // ------------------------------------------------------------------ onboarding

@@ -26,6 +26,8 @@ public sealed class DataResetService(
     private const int CommandTimeoutSeconds = 900;
 
     private bool Enabled => config.GetValue<bool>(DataResetRules.EnabledSetting);
+    /// <summary>Back up first (default), unless switched off for hosts that can't write SQL Server backups.</summary>
+    private bool BackupEnabled => config.GetValue(DataResetRules.BackupSetting, true);
     private bool IsSqlServer => db.Database.ProviderName?.Contains("SqlServer", StringComparison.OrdinalIgnoreCase) == true;
     private bool IsSqlite => db.Database.ProviderName?.Contains("Sqlite", StringComparison.OrdinalIgnoreCase) == true;
     private string? UploadsRoot => (storage as LocalFileStorage)?.Root;
@@ -37,7 +39,7 @@ public sealed class DataResetService(
         if (UploadsRoot is { } root && Directory.Exists(root))
             files = Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories).Count();
         return new DataResetStatus(
-            Enabled, actor is { Role: PlatformRole.SuperAdmin, IsActive: true }, actor?.TwoFactorEnabled == true, IsSqlServer,
+            Enabled, actor is { Role: PlatformRole.SuperAdmin, IsActive: true }, actor?.TwoFactorEnabled == true, IsSqlServer && BackupEnabled,
             await db.Organizations.IgnoreQueryFilters().CountAsync(ct),
             await db.Users.IgnoreQueryFilters().CountAsync(ct),
             await db.Employees.IgnoreQueryFilters().CountAsync(ct),
@@ -72,7 +74,11 @@ public sealed class DataResetService(
         db.Database.SetCommandTimeout(CommandTimeoutSeconds);
 
         string? backup = null;
-        if (IsSqlServer)
+        if (IsSqlServer && !BackupEnabled)
+        {
+            logger.LogWarning("Data reset by platform user {UserId} without a database backup ({Setting} is false)", actor.Id, DataResetRules.BackupSetting);
+        }
+        else if (IsSqlServer)
         {
             try { backup = await BackupAsync(stamp, ct); }
             catch (Exception ex) when (ex is DbException or InvalidOperationException)
@@ -129,7 +135,7 @@ public sealed class DataResetService(
 
         // The audit log itself was emptied; this is its first entry.
         audit.Add("Platform.DataReset", "Platform", actorId.ToString(),
-            $"Emptied {plan.Wipe.Count} tables. Backup: {backup ?? "none (test database)"}. Uploads: {movedTo ?? "nothing moved"}.");
+            $"Emptied {plan.Wipe.Count} tables. Backup: {backup ?? (IsSqlServer ? "none (backup switched off)" : "none (test database)")}. Uploads: {movedTo ?? "nothing moved"}.");
         await db.SaveChangesAsync(ct);
         logger.LogWarning("All company data was reset by platform user {UserId}. Backup {Backup}; uploads moved to {Uploads}", actorId, backup, movedTo);
 

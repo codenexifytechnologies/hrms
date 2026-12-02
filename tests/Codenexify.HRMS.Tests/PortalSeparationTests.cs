@@ -755,7 +755,8 @@ public sealed class PortalSeparationTests : IClassFixture<HrmsWebFactory>, IAsyn
             ["notes"] = "Please apply half-day leave instead", ["__RequestVerificationToken"] = await AntiforgeryTokenAsync(hrWeb, "/org/attendance")
         }));
         Assert.Equal(HttpStatusCode.Redirect, rejected.StatusCode);
-        Assert.Contains("\"status\":\"Rejected\"", (await Send(rita, HttpMethod.Get, "/api/v1/me/attendance/regularizations")).Body);
+        var afterReject = (await Send(rita, HttpMethod.Get, "/api/v1/me/attendance/regularizations")).Body;
+        Assert.True(afterReject.Contains("\"status\":\"Rejected\""), afterReject[..Math.Min(1500, afterReject.Length)]);
     }
 
     [Fact]

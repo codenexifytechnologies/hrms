@@ -1,12 +1,21 @@
 @model OrgChartNode
-<li>
-    <div class="org-node">
-        <a href="/org/employees/details/@Model.Id" class="fw-semibold">@Model.Name</a>
-        <div class="small text-muted">@(Model.Designation ?? "—")@(Model.Department is null ? "" : " · " + Model.Department)</div>
-        @if (Model.Reports.Count > 0) { <span class="badge text-bg-light border mt-1">@Model.Reports.Count report(s)</span> }
+@{
+    var depth = ViewData["Depth"] as int? ?? 1;
+    var initials = string.Concat(Model.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => char.ToUpperInvariant(w[0])));
+}
+<li data-depth="@depth">
+    <div class="oc-node lvl-@Math.Min(depth, 4)">
+        <div class="oc-avatar">@initials</div>
+        <a href="/org/employees/details/@Model.Id" class="oc-name">@Model.Name</a>
+        <div class="oc-sub">@(Model.Designation ?? "No designation")</div>
+        <div class="oc-meta">
+            @if (Model.Department is not null) { <span class="oc-chip"><i class="bi bi-diagram-2"></i>@Model.Department</span> }
+            <span class="oc-chip">@Model.Code</span>
+        </div>
+        @if (Model.Reports.Count > 0) { <button type="button" class="oc-toggle" title="@Model.Reports.Count direct report(s)" aria-label="Show or hide @Model.Reports.Count direct reports">@Model.Reports.Count</button> }
     </div>
     @if (Model.Reports.Count > 0)
     {
-        <ul>@foreach (var child in Model.Reports) { <partial name="_OrgNode" model="child" /> }</ul>
+        <ul>@foreach (var child in Model.Reports) { <partial name="_OrgNode" model="child" view-data='new ViewDataDictionary(ViewData) { ["Depth"] = depth + 1 }' /> }</ul>
     }
 </li>

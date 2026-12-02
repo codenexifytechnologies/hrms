@@ -18,6 +18,12 @@ public static class DataResetRules
     /// <summary>Optional folder for the automatic backup; defaults to SQL Server's own backup folder.</summary>
     public const string BackupFolderSetting = "Platform:DataResetBackupFolder";
 
+    /// <summary>
+    /// Whether a database backup is taken before deleting (default true). Set to false on hosts where SQL Server may not
+    /// write a backup (shared hosting): the reset then deletes straight away and cannot be undone.
+    /// </summary>
+    public const string BackupSetting = "Platform:DataResetBackup";
+
     /// <summary>Tables that survive a reset. Everything else in the data model is emptied.</summary>
     public static readonly IReadOnlySet<string> KeptTables = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
@@ -53,8 +59,8 @@ public interface IDataResetService
 
     /// <summary>
     /// Verifies the caller (active Super Admin, password, authenticator code when 2FA is on, exact phrase), takes and
-    /// verifies a database backup, then empties every non-platform table in one transaction. Nothing is deleted
-    /// if any check or the backup fails.
+    /// verifies a database backup unless <see cref="DataResetRules.BackupSetting"/> is false, then empties every
+    /// non-platform table in one transaction. Nothing is deleted if any check or the backup fails.
     /// </summary>
     Task<Result<DataResetOutcome>> ResetAsync(DataResetInput input, CancellationToken ct = default);
 }

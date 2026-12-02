@@ -1,11 +1,71 @@
 @model IReadOnlyList<OrgChartNode>
+@inject Codenexify.HRMS.Application.Time.ISelfServiceNav SelfService
 @{
     ViewData["Title"] = "Org chart";
+    var me = await SelfService.GetAsync(countProfileChanges: User.HasPermission(TenantPermissions.EmployeesManage));
+    int Count(IEnumerable<OrgChartNode> ns) => ns.Sum(n => 1 + Count(n.Reports));
+    int Depth(IEnumerable<OrgChartNode> ns) => ns.Any() ? 1 + ns.Max(n => Depth(n.Reports)) : 0;
+    var people = Count(Model);
+    var managers = 0;
+    void Managers(IEnumerable<OrgChartNode> ns) { foreach (var n in ns) { if (n.Reports.Count > 0) managers++; Managers(n.Reports); } }
+    Managers(Model);
 }
 <div class="page-head">
-    <div><h1>Organization chart</h1><div class="text-muted small">Reporting lines of current employees. People without a manager appear at the top level.</div></div>
+    <div><h1>Organization chart</h1><div class="text-muted small">Reporting lines of current employees. People without a manager sit directly under the company.</div></div>
 </div>
-<div class="card"><div class="card-body org-tree">
-    @if (Model.Count == 0) { <div class="empty-state"><i class="bi bi-diagram-3"></i>No employees yet.</div> }
-    else { <ul>@foreach (var n in Model) { <partial name="_OrgNode" model="n" /> }</ul> }
+
+<div class="row g-3 mb-3">
+    <div class="col-4"><div class="card h-100"><div class="card-body py-2"><div class="small text-muted">People</div><div class="fs-4 fw-semibold">@people</div></div></div></div>
+    <div class="col-4"><div class="card h-100"><div class="card-body py-2"><div class="small text-muted">Managers</div><div class="fs-4 fw-semibold">@managers</div></div></div></div>
+    <div class="col-4"><div class="card h-100"><div class="card-body py-2"><div class="small text-muted">Levels</div><div class="fs-4 fw-semibold">@Depth(Model)</div></div></div></div>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="card"><div class="card-body"><div class="empty-state"><i class="bi bi-diagram-3"></i>No employees yet.</div></div></div>
+}
+else
+{
+<ul class="nav nav-tabs mb-3" role="tablist">
+    <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#focusPane" type="button"><i class="bi bi-person-bounding-box me-1"></i>Focus</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#treePane" type="button"><i class="bi bi-diagram-3 me-1"></i>Full tree</button></li>
+</ul>
+<div class="tab-content">
+<div class="tab-pane fade show active" id="focusPane">
+    <div class="card"><div class="card-body">
+        <div class="of-search">
+            <div class="input-group input-group-sm"><span class="input-group-text"><i class="bi bi-search"></i></span>
+                <input id="orgFocusSearch" type="search" class="form-control" placeholder="Search a person…" autocomplete="off" aria-label="Search a person to focus on" /></div>
+            <div id="orgFocusResults" class="list-group" hidden></div>
+        </div>
+        <div id="orgFocus" class="of-view" data-company="@me.OrganizationName" aria-live="polite"></div>
+        <script id="orgData" type="application/json">@Json.Serialize(Model)</script>
+        <script src="~/js/orgfocus.js" asp-append-version="true" defer></script>
+    </div></div>
+</div>
+<div class="tab-pane fade" id="treePane">
+<div class="card" id="orgChart"><div class="card-body">
+    @{
+        <partial name="_TreeTools" model="@("orgChart")" />
+        <div class="tree-legend mb-2">
+            <span><i style="background:#1F5EFF"></i>Top level</span><span><i style="background:#7C4DFF"></i>Level 2</span><span><i style="background:#00A389"></i>Level 3</span>
+            <span><i style="background:#F28C28"></i>Level 4</span><span><i style="background:#E0457B"></i>Level 5+</span>
+        </div>
+        <div class="tree-canvas"><div class="tree-scale">
+            <ul class="oc-tree">
+                <li>
+                    <div class="oc-node is-root lvl-0">
+                        <div class="oc-avatar icon"><i class="bi bi-buildings"></i></div>
+                        <span class="oc-name">@me.OrganizationName</span>
+                        <div class="oc-meta"><span class="oc-chip"><i class="bi bi-people"></i>@people people</span></div>
+                        <button type="button" class="oc-toggle" aria-label="Show or hide">@Model.Count</button>
+                    </div>
+                    <ul>@foreach (var n in Model) { <partial name="_OrgNode" model="n" view-data='new ViewDataDictionary(ViewData) { ["Depth"] = 1 }' /> }</ul>
+                </li>
+            </ul>
+        </div></div>
+    }
 </div></div>
+</div>
+</div>
+}

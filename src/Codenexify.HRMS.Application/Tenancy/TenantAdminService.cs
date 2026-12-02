@@ -290,8 +290,10 @@ public sealed class TenantAdminService(
     {
         var me = context.UserId;
         if (me is null) return [];
-        var roles = await db.UserRoles.Where(ur => ur.UserId == me).Select(ur => ur.Role.Name + "|" + ur.Role.IsSystem).ToListAsync(ct);
-        if (roles.Contains($"{TenantPermissions.OrgAdminRole}|True")) return null; // unrestricted
+        // Compare the columns directly: building "Name|IsSystem" text turns the bit into "1" on SQL Server, never "True".
+        var unrestricted = await db.Users.AnyAsync(u => u.Id == me && u.IsOrganizationOwner, ct)
+            || await db.UserRoles.AnyAsync(ur => ur.UserId == me && ur.Role.IsSystem && ur.Role.Name == TenantPermissions.OrgAdminRole, ct);
+        if (unrestricted) return null;
         return (await db.UserRoles.Where(ur => ur.UserId == me).SelectMany(ur => ur.Role.RolePermissions.Select(rp => rp.PermissionId)).Distinct().ToListAsync(ct)).ToHashSet();
     }
 

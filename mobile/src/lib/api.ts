@@ -86,7 +86,7 @@ export const session = {
  * request then takes several seconds). Sent at launch, so the server starts while the splash plays or the user types.
  */
 export function wakeServer() {
-  fetch(`${session.server}/api/v1/ping`, { headers: { Accept: 'application/json' } }).catch(() => undefined);
+  fetchWithTimeout(`${session.server}/api/v1/ping`, { headers: { Accept: 'application/json' } }, 60_000).catch(() => undefined);
 }
 
 export const deviceInfo = () => ({
@@ -112,12 +112,36 @@ async function parseError(res: Response): Promise<ApiError> {
   return new ApiError(res.status, message, title);
 }
 
+/**
+ * fetch with a time limit. Mobile networks (and a hosting server waking up) can leave a request open forever, which
+ * kept screens on their loading placeholders with no way out; after the limit the request fails and the screen shows
+ * "Couldn't load this" with Try again. A caller's own abort signal still works.
+ */
+const TIMEOUT_MS = 25_000;
+const UPLOAD_TIMEOUT_MS = 120_000;
+export async function fetchWithTimeout(url: string, init: RequestInit = {}, ms = TIMEOUT_MS): Promise<Response> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ms);
+  const outer = init.signal;
+  const forward = () => ctrl.abort();
+  if (outer) {
+    if (outer.aborted) ctrl.abort();
+    else outer.addEventListener('abort', forward);
+  }
+  try {
+    return await fetch(url, { ...init, signal: ctrl.signal });
+  } finally {
+    clearTimeout(timer);
+    outer?.removeEventListener('abort', forward);
+  }
+}
+
 /** Exchanges the refresh token for new tokens. Concurrent callers share one request. */
 async function renew(): Promise<boolean> {
   if (!refresh) return false;
   refreshing ??= (async () => {
     try {
-      const res = await fetch(`${session.server}/api/v1/auth/refresh`, {
+      const res = await fetchWithTimeout(`${session.server}/api/v1/auth/refresh`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({ refreshToken: refresh }),
@@ -153,7 +177,7 @@ export async function api<T = unknown>(path: string, { method = 'GET', body, aut
     if (body !== undefined && !multipart) headers['Content-Type'] = 'application/json';
     if (auth && access) headers.Authorization = `Bearer ${access}`;
     const payload = body === undefined ? undefined : multipart ? (body as FormData) : JSON.stringify(body);
-    return fetch(`${session.server}${path}`, { method, headers, body: payload, signal });
+    return fetchWithTimeout(`${session.server}${path}`, { method, headers, body: payload, signal }, multipart ? UPLOAD_TIMEOUT_MS : TIMEOUT_MS);
   };
 
   // Renew a little before expiry, so requests don't bounce off a 401 first.
@@ -163,7 +187,8 @@ export async function api<T = unknown>(path: string, { method = 'GET', body, aut
   try {
     res = await send();
   } catch {
-    throw new ApiError(0, 'Can’t reach the server. Check your internet connection.');
+    if (signal?.aborted) throw new ApiError(0, 'Cancelled.');
+    throw new ApiError(0, 'Can’t reach the server or it is taking too long. Check your internet connection and try again.');
   }
   if (res.status === 401 && auth) {
     if (await renew()) {

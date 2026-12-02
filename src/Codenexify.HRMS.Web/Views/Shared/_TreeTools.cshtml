@@ -1,0 +1,19 @@
+@* Toolbar for a hierarchy tree (.oc-tree inside the element whose id is the model): search, expand/collapse all, zoom. Behaviour: /js/tree.js. *@
+@model string
+<div class="tree-toolbar mb-3" data-tree="@Model">
+    <div class="input-group input-group-sm" style="max-width:280px">
+        <span class="input-group-text"><i class="bi bi-search"></i></span>
+        <input type="search" class="form-control" placeholder="Find a name…" aria-label="Find in the tree" data-tree-search />
+    </div>
+    <div class="btn-group btn-group-sm">
+        <button type="button" class="btn btn-soft" data-tree-act="expand"><i class="bi bi-arrows-expand me-1"></i>Expand all</button>
+        <button type="button" class="btn btn-soft" data-tree-act="collapse"><i class="bi bi-arrows-collapse me-1"></i>Collapse</button>
+    </div>
+    <div class="btn-group btn-group-sm d-none d-md-inline-flex" aria-label="Zoom">
+        <button type="button" class="btn btn-soft" data-tree-act="out" title="Zoom out" aria-label="Zoom out"><i class="bi bi-dash-lg"></i></button>
+        <button type="button" class="btn btn-soft" data-tree-act="fit" title="Fit to screen" aria-label="Fit to screen"><i class="bi bi-aspect-ratio"></i></button>
+        <button type="button" class="btn btn-soft" data-tree-act="in" title="Zoom in" aria-label="Zoom in"><i class="bi bi-plus-lg"></i></button>
+    </div>
+    <span class="small text-muted ms-auto" data-tree-status aria-live="polite"></span>
+</div>
+<script src="~/js/tree.js" asp-append-version="true" defer></script>

@@ -10,20 +10,128 @@
     var department = new DepartmentInput();
     var designation = new DesignationInput();
     var settings = Model;
+    var me = await SelfService.GetAsync(countProfileChanges: User.HasPermission(TenantPermissions.EmployeesManage));
+    var byParent = departments.ToLookup(d => departments.Any(p => p.Id == d.ParentId) ? d.ParentId : null);
+    // Employees may lack a branch or a department; the larger total is the closer head count.
+    var totalPeople = Math.Max(branches.Sum(b => b.EmployeeCount), departments.Sum(d => d.EmployeeCount));
+    var levels = designations.Where(d => d.IsActive).GroupBy(d => d.Level).OrderBy(g => g.Key is null).ThenBy(g => g.Key).ToList();
 }
+@functions {
+    // One department and its sub-departments, as tree nodes. Depth picks the colour band.
+    private async Task Dept(DepartmentRow d, ILookup<int?, DepartmentRow> byParent, int depth)
+    {
+        var kids = byParent[d.Id].OrderBy(k => k.Name).ToList();
+        <li data-depth="@depth">
+            <div class="oc-node lvl-@Math.Min(depth, 4) @(d.IsActive ? "" : "inactive")">
+                <div class="oc-avatar icon"><i class="bi bi-diagram-2"></i></div>
+                <a class="oc-name" href="/org/structure/department/@d.Id">@d.Name</a>
+                <div class="oc-sub">@(d.HeadName is null ? "No head assigned" : "Head: " + d.HeadName)</div>
+                <div class="oc-meta">
+                    <span class="oc-chip"><i class="bi bi-people"></i>@d.EmployeeCount</span>
+                    @if (!string.IsNullOrEmpty(d.Code)) { <span class="oc-chip">@d.Code</span> }
+                    @if (!d.IsActive) { <span class="oc-chip">Inactive</span> }
+                </div>
+                @if (kids.Count > 0) { <button type="button" class="oc-toggle" aria-label="Show or hide @kids.Count sub-departments">@kids.Count</button> }
+            </div>
+            @if (kids.Count > 0)
+            {
+                <ul>@foreach (var k in kids) { await Dept(k, byParent, depth + 1); }</ul>
+            }
+        </li>
+    }
+}
+@inject Codenexify.HRMS.Application.Time.ISelfServiceNav SelfService
 <div class="page-head">
     <div><h1>Organization structure</h1><div class="text-muted small">Branches, departments, designations and HR settings</div></div>
 </div>
 
-<ul class="nav nav-tabs mb-3" role="tablist">
-    <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#branches" type="button">Branches <span class="badge text-bg-light border">@branches.Count</span></button></li>
+<ul class="nav nav-tabs mb-3 flex-nowrap overflow-auto" role="tablist" style="scrollbar-width:none">
+    <li class="nav-item"><button class="nav-link active text-nowrap" data-bs-toggle="tab" data-bs-target="#overview" type="button"><i class="bi bi-diagram-3 me-1"></i>Overview</button></li>
+    <li class="nav-item"><button class="nav-link text-nowrap" data-bs-toggle="tab" data-bs-target="#branches" type="button">Branches <span class="badge text-bg-light border">@branches.Count</span></button></li>
     <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#departments" type="button">Departments <span class="badge text-bg-light border">@departments.Count</span></button></li>
     <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#designations" type="button">Designations <span class="badge text-bg-light border">@designations.Count</span></button></li>
     <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#settings" type="button">HR settings</button></li>
 </ul>
 
 <div class="tab-content">
-    <div class="tab-pane fade show active" id="branches">
+    <div class="tab-pane fade show active" id="overview">
+        <div class="row g-3 mb-3">
+            <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body py-2"><div class="small text-muted"><i class="bi bi-geo-alt me-1"></i>Branches</div><div class="fs-4 fw-semibold">@branches.Count(b => b.IsActive)</div></div></div></div>
+            <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body py-2"><div class="small text-muted"><i class="bi bi-diagram-2 me-1"></i>Departments</div><div class="fs-4 fw-semibold">@departments.Count(d => d.IsActive)</div></div></div></div>
+            <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body py-2"><div class="small text-muted"><i class="bi bi-award me-1"></i>Designations</div><div class="fs-4 fw-semibold">@designations.Count(d => d.IsActive)</div></div></div></div>
+            <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body py-2"><div class="small text-muted"><i class="bi bi-people me-1"></i>Employees</div><div class="fs-4 fw-semibold">@totalPeople</div></div></div></div>
+        </div>
+
+        <div class="card mb-3" id="deptTree">
+            <div class="card-header">Department hierarchy <a class="btn btn-sm btn-soft" href="/org/employees/orgchart"><i class="bi bi-person-lines-fill me-1"></i>People org chart</a></div>
+            <div class="card-body">
+                @if (departments.Count == 0)
+                {
+                    <div class="empty-state"><i class="bi bi-diagram-2"></i>No departments yet. Add them in the Departments tab and set a parent to build the hierarchy.</div>
+                }
+                else
+                {
+                    <partial name="_TreeTools" model="@("deptTree")" />
+                    <div class="tree-canvas"><div class="tree-scale">
+                        <ul class="oc-tree">
+                            <li>
+                                <div class="oc-node is-root lvl-0">
+                                    <div class="oc-avatar icon"><i class="bi bi-buildings"></i></div>
+                                    <span class="oc-name">@me.OrganizationName</span>
+                                    <div class="oc-meta"><span class="oc-chip"><i class="bi bi-people"></i>@totalPeople</span><span class="oc-chip"><i class="bi bi-geo-alt"></i>@branches.Count(b => b.IsActive) branches</span></div>
+                                    <button type="button" class="oc-toggle" aria-label="Show or hide departments">@byParent[null].Count()</button>
+                                </div>
+                                <ul>@foreach (var d in byParent[null].OrderBy(d => d.Name)) { await Dept(d, byParent, 1); }</ul>
+                            </li>
+                        </ul>
+                    </div></div>
+                }
+            </div>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-lg-7">
+                <div class="card h-100"><div class="card-header">Locations</div><div class="card-body">
+                    @if (branches.Count == 0) { <div class="empty-state"><i class="bi bi-geo-alt"></i>No branches yet.</div> }
+                    else
+                    {
+                        <div class="row g-2">
+                            @foreach (var b in branches.OrderByDescending(b => b.IsHeadOffice).ThenBy(b => b.Name))
+                            {
+                                <div class="col-sm-6"><a class="d-flex gap-2 align-items-center p-2 border rounded-3 text-reset text-decoration-none h-100 @(b.IsActive ? "" : "opacity-50")" href="/org/structure/branch/@b.Id">
+                                    <span class="d-grid flex-shrink-0 rounded-circle text-white" style="place-items:center;width:38px;height:38px;background:@(b.IsHeadOffice ? "var(--cnx-navy)" : "var(--cnx-accent)")"><i class="bi @(b.IsHeadOffice ? "bi-building-fill" : "bi-geo-alt-fill")"></i></span>
+                                    <span class="flex-grow-1 min-w-0"><span class="fw-semibold d-block text-truncate">@b.Name @if (b.IsHeadOffice) { <span class="badge text-bg-dark ms-1">HQ</span> }</span>
+                                        <span class="small text-muted d-block text-truncate">@(string.Join(", ", new[] { b.City, b.State }.Where(x => !string.IsNullOrWhiteSpace(x))) is { Length: > 0 } loc ? loc : b.Code)</span></span>
+                                    <span class="badge rounded-pill text-bg-light border"><i class="bi bi-people me-1"></i>@b.EmployeeCount</span>
+                                </a></div>
+                            }
+                        </div>
+                    }
+                </div></div>
+            </div>
+            <div class="col-lg-5">
+                <div class="card h-100"><div class="card-header">Designation levels</div><div class="card-body">
+                    @if (levels.Count == 0) { <div class="empty-state"><i class="bi bi-award"></i>No designations yet.</div> }
+                    else
+                    {
+                        <ol class="list-unstyled mb-0 d-grid gap-2">
+                            @for (var i = 0; i < levels.Count; i++)
+                            {
+                                var g = levels[i];
+                                <li class="d-flex gap-2 align-items-start">
+                                    <span class="lvl-@Math.Min(i, 4) d-grid flex-shrink-0 text-white fw-bold" style="width:34px;height:34px;place-items:center;border-radius:10px;background:var(--lvl)">@(g.Key?.ToString() ?? "–")</span>
+                                    <span class="d-flex flex-wrap gap-1 pt-1">@foreach (var d in g.OrderBy(d => d.Name)) { <span class="oc-chip">@d.Name <span class="text-muted">· @d.EmployeeCount</span></span> }</span>
+                                </li>
+                            }
+                        </ol>
+                        <div class="small text-muted mt-2">Set a level on each designation (1 = most senior) to order this ladder.</div>
+                    }
+                </div></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="tab-pane fade" id="branches">
         <div class="card">
             <div class="card-header">Branches &amp; office locations
                 <button class="btn btn-sm btn-accent" data-bs-toggle="modal" data-bs-target="#branchModal"><i class="bi bi-plus-lg me-1"></i>Add branch</button></div>

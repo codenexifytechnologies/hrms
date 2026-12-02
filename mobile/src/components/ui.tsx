@@ -232,7 +232,7 @@ export function Avatar({ name, size = 44, color }: { name: string; size?: number
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color ?? colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}
       accessibilityElementsHidden importantForAccessibility="no">
-      <Text style={{ color: colors.accent, fontWeight: '800', fontSize: size * 0.36 }}>{toInitials(name)}</Text>
+      <Text style={{ color: color ? '#fff' : colors.accent, fontWeight: '800', fontSize: size * 0.36 }}>{toInitials(name)}</Text>
     </View>
   );
 }

@@ -55,6 +55,10 @@
                 {
                     <div><i class="bi bi-database-check me-1"></i>A full database backup is taken and verified first. If the backup fails, nothing is deleted.</div>
                 }
+                else
+                {
+                    <div class="text-danger fw-semibold"><i class="bi bi-database-x me-1"></i>No database backup is taken on this server: the data is deleted immediately and <u>cannot be recovered</u>. Take your own backup first if you may need it.</div>
+                }
                 <div><i class="bi bi-folder-symlink me-1"></i>Uploaded files are moved to a separate folder, not deleted.</div>
                 <div><i class="bi bi-arrow-repeat me-1"></i>New companies, users and records start again from number 1.</div>
             </div>
