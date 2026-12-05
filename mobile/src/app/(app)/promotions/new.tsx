@@ -43,16 +43,16 @@ export default function ProposePromotion() {
       </View>
     }>
       <View style={{ width: '100%', maxWidth: 680, alignSelf: 'center' }}>
-        <SelectField label="Who" value={employeeId} onChange={(id) => { setEmployeeId(id); setReview(null); }} options={(f?.people ?? []).map((p) => ({ value: p.id, label: p.name }))} />
+        <SelectField required label="Who" value={employeeId} onChange={(id) => { setEmployeeId(id); setReview(null); }} options={(f?.people ?? []).map((p) => ({ value: p.id, label: p.name }))} />
         <SelectField label="New job title (optional)" value={title ?? -1} onChange={(id) => setTitle(id === -1 ? null : id)}
           options={[{ value: -1, label: 'Keep current title' }, ...(f?.designations ?? []).map((d) => ({ value: d.id, label: d.name }))]} />
         <Field label="New annual gross (₹, optional)" value={gross} onChangeText={setGross} keyboardType="numeric" placeholder="e.g. 900000" />
-        {effectiveOn ? <DateField label="Effective from" value={effectiveOn} onChange={setEffective} /> : null}
+        {effectiveOn ? <DateField required label="Effective from" value={effectiveOn} onChange={setEffective} /> : null}
         {f?.reviews.length ? (
           <SelectField label="Based on review (optional)" value={review ?? -1} onChange={(id) => setReview(id === -1 ? null : id)}
             options={[{ value: -1, label: 'None' }, ...f.reviews.map((r) => ({ value: r.id, label: r.name, hint: r.rating ? `Rating ${r.rating}` : undefined }))]} />
         ) : null}
-        <Field label="Why" value={why} onChangeText={setWhy} multiline numberOfLines={5} maxLength={4000} style={{ minHeight: 120, textAlignVertical: 'top' }}
+        <Field required label="Why" value={why} onChangeText={setWhy} multiline numberOfLines={5} maxLength={4000} style={{ minHeight: 120, textAlignVertical: 'top' }}
           hint={`${why.length}/4000 · at least 20 characters`} placeholder="Impact, responsibilities already taken on, review results…" />
       </View>
     </Screen>

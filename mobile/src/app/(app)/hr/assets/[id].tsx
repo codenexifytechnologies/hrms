@@ -69,7 +69,7 @@ export default function HrAsset() {
       )}
       {sheet === 'assign' && d ? (
         <Sheet title="Assign asset" onClose={() => setSheet(null)}>
-          <SelectField label="To" value={who} onChange={setWho} options={d.people.map((p) => ({ value: p.id, label: p.name }))} />
+          <SelectField required label="To" value={who} onChange={setWho} options={d.people.map((p) => ({ value: p.id, label: p.name }))} />
           <Field label="Notes (optional)" value={notes} onChangeText={setNotes} maxLength={500} />
           <Button title="Assign" full loading={assign.isPending} disabled={!who} onPress={async () => {
             if (who && await run(() => assign.mutateAsync({ id: d.id, employeeId: who, expectedReturn: null, notes: notes.trim() || null }), 'Assigned. They’ll be asked to confirm receipt.') !== undefined) { setSheet(null); setNotes(''); }

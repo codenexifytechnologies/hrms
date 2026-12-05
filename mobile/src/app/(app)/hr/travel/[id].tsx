@@ -77,7 +77,7 @@ export default function DeskTrip() {
       )}
       {sheet === 'book' && t ? (
         <Sheet title="Booking" onClose={() => setSheet(null)}>
-          <Field label="Details (PNR, flight/train, hotel…)" value={details} onChangeText={setDetails} multiline numberOfLines={4} maxLength={2000} style={{ minHeight: 100, textAlignVertical: 'top' }} />
+          <Field required label="Details (PNR, flight/train, hotel…)" value={details} onChangeText={setDetails} multiline numberOfLines={4} maxLength={2000} style={{ minHeight: 100, textAlignVertical: 'top' }} />
           <Field label="Cost (₹, optional)" value={cost} onChangeText={setCost} keyboardType="numeric" />
           <Button title="Save booking" full loading={book.isPending} disabled={!details.trim()} onPress={async () => {
             if (await run(() => book.mutateAsync({ id: t.id, details: details.trim(), bookedCost: parseAmount(cost) }), 'Booking saved. The employee has been notified.') !== undefined) setSheet(null);
@@ -86,8 +86,8 @@ export default function DeskTrip() {
         </Sheet>
       ) : sheet === 'advance' && t ? (
         <Sheet title="Advance paid" onClose={() => setSheet(null)}>
-          <Field label="Amount (₹)" value={amount} onChangeText={setAmount} keyboardType="numeric" />
-          <DateField label="Paid on" value={paidOn} onChange={setPaidOn} />
+          <Field required label="Amount (₹)" value={amount} onChangeText={setAmount} keyboardType="numeric" />
+          <DateField required label="Paid on" value={paidOn} onChange={setPaidOn} />
           <Button title="Record advance" full loading={advance.isPending} disabled={!parseAmount(amount)} onPress={async () => {
             if (await run(() => advance.mutateAsync({ id: t.id, amount: parseAmount(amount) ?? 0, paidOn }), 'Advance recorded.') !== undefined) setSheet(null);
           }} />

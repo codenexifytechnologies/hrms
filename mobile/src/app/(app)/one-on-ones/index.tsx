@@ -33,9 +33,9 @@ function ScheduleSheet({ partners, onClose }: { partners: Lookup[]; onClose: () 
   };
   return (
     <Sheet title="Schedule a 1:1" onClose={onClose}>
-      <SelectField label="With" value={who} onChange={setWho} options={partners.map((p) => ({ value: p.id, label: p.name }))} />
-      <DateField label="Date" value={date} onChange={setDate} min={todayIso()} />
-      <Field label="Time (24-hour)" value={time} onChangeText={setTime} placeholder="10:00" keyboardType="numbers-and-punctuation" maxLength={5}
+      <SelectField required label="With" value={who} onChange={setWho} options={partners.map((p) => ({ value: p.id, label: p.name }))} />
+      <DateField required label="Date" value={date} onChange={setDate} min={todayIso()} />
+      <Field required label="Time (24-hour)" value={time} onChangeText={setTime} placeholder="10:00" keyboardType="numbers-and-punctuation" maxLength={5}
         error={time && !isTime(time) ? 'Use HH:mm, e.g. 14:30.' : null} />
       <Chips label="Length" options={durations} value={minutes} onChange={setMinutes} />
       <Chips label="Repeats" options={repeats} value={repeat} onChange={setRepeat} />

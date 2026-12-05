@@ -257,7 +257,8 @@
         return;
       }
       e.target.querySelectorAll(`[data-bind="${name}"]`).forEach(t => {
-        if ("value" in t && t.tagName !== "SPAN" && t.tagName !== "STRONG") t.value = v; else t.textContent = v;
+        if (t.type === "checkbox") t.checked = v === "true" || v === "True";
+        else if ("value" in t && t.tagName !== "SPAN" && t.tagName !== "STRONG") t.value = v; else t.textContent = v;
       });
     });
   });
@@ -323,10 +324,11 @@
     const structure = form.querySelector("[name$='SalaryStructureId']");
     const gross = form.querySelector("[name$='AnnualGross']");
     const pf = form.querySelector("[name$='PfApplicable'][type=checkbox]");
+    const esi = form.querySelector("[name$='EsiApplicable'][type=checkbox]");
     const fmt = v => Number(v).toLocaleString("en-IN", { maximumFractionDigits: 0 });
     const refresh = async () => {
       if (!structure.value || !(Number(gross.value) > 0)) { out.innerHTML = ""; return; }
-      const url = form.getAttribute("data-salary-preview") + `?structureId=${encodeURIComponent(structure.value)}&annualGross=${encodeURIComponent(gross.value)}&pfApplicable=${pf ? pf.checked : true}`;
+      const url = form.getAttribute("data-salary-preview") + `?structureId=${encodeURIComponent(structure.value)}&annualGross=${encodeURIComponent(gross.value)}&pfApplicable=${pf ? pf.checked : true}&esiApplicable=${esi ? esi.checked : true}`;
       try {
         const j = await (await fetch(url)).json();
         if (j.error) { out.textContent = j.error; out.className = "small text-danger"; return; }
@@ -349,7 +351,7 @@
         out.appendChild(table);
       } catch { out.textContent = ""; }
     };
-    [structure, gross, pf].forEach(el => el && el.addEventListener("change", refresh));
+    [structure, gross, pf, esi].forEach(el => el && el.addEventListener("change", refresh));
     gross.addEventListener("input", () => { clearTimeout(gross._t); gross._t = setTimeout(refresh, 400); });
     document.addEventListener("show.bs.modal", () => setTimeout(refresh, 50));
   });
@@ -383,4 +385,43 @@
       }, 350);
     });
   }
+
+  // ---- Mandatory fields: a red * on the label ------------------------------------
+  // Labels bound with asp-for are marked on the server (RequiredMarkTagHelper); this covers fields marked `required` in markup.
+  document.querySelectorAll("input[required], select[required], textarea[required]").forEach(field => {
+    if (!field.id || field.type === "hidden") return;
+    document.querySelectorAll('label[for="' + CSS.escape(field.id) + '"]').forEach(label => {
+      if (label.querySelector(".req")) return;
+      const mark = document.createElement("span");
+      mark.className = "req";
+      mark.setAttribute("aria-hidden", "true");
+      mark.textContent = "*";
+      label.appendChild(mark);
+    });
+  });
+
+  // ---- Show / hide password on every password box -------------------------------
+  // Sign-in pages draw their own eye button (data-ax-eye, auth.js); every other password box gets one here.
+  document.querySelectorAll('input[type="password"]').forEach(input => {
+    if (input.parentElement.querySelector("[data-ax-eye]") || input.closest(".pw-field")) return;
+    const wrap = document.createElement("span");
+    wrap.className = "pw-field";
+    input.parentNode.insertBefore(wrap, input);
+    wrap.appendChild(input);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "pw-eye";
+    btn.setAttribute("aria-label", "Show password");
+    btn.setAttribute("aria-pressed", "false");
+    btn.innerHTML = '<i class="bi bi-eye"></i>';
+    btn.addEventListener("click", () => {
+      const show = input.type === "password";
+      input.type = show ? "text" : "password";
+      btn.setAttribute("aria-label", show ? "Hide password" : "Show password");
+      btn.setAttribute("aria-pressed", show ? "true" : "false");
+      btn.firstElementChild.className = "bi " + (show ? "bi-eye-slash" : "bi-eye");
+      input.focus();
+    });
+    wrap.appendChild(btn);
+  });
 })();

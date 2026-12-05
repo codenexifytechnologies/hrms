@@ -31,6 +31,12 @@ Other growthqa test data (2026-11-14): department "Sales"; headcount plan "FY 20
 executive" position; employee "Neha Newhire" (EMP0003, Sales, joins 01 Dec 2026, no login) linked to it, who completed
 pre-boarding through the welcome link sent to `neha.personal@example.test` (made-up address; test PAN and bank values).
 
+Excel upload check (2026-12-05, growthqa): designations "Upload Check Analyst" (level 3) and "Upload Check Lead" (level 6)
+were added by uploading the designations template on Organization Structure; safe to delete. Note: `admin@growthqa.test`
+now signs in with the local dev password from `appsettings.Development.json` (`Platform:LocalNote`), not the one in the table.
+Employee upload check (2026-12-05, growthqa): "UploadCheck Lead" (`uploadcheck.lead@growthqa.test`, Sales) and "UploadReport
+Analyst" (`uploadreport.analyst@growthqa.test`, reports to the Lead) were added by uploading the employees template; no logins.
+
 ## Previous accounts (deleted in the wipe)
 
 | Created | Purpose | Company code | Login email |

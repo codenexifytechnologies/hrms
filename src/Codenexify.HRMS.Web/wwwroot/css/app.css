@@ -423,3 +423,12 @@ button.of-card:hover { border-color: var(--cnx-accent); box-shadow: 0 6px 18px r
 .legal-links-aside a:hover, .legal-links-aside a:focus-visible { color: #fff; }.legal-preview { line-height: 1.65; }
 .legal-preview h2 { font-size: 1.15rem; font-weight: 700; margin: 1.4rem 0 .6rem; }
 .legal-preview h3 { font-size: 1rem; font-weight: 700; margin: 1.1rem 0 .4rem; }
+/* Show / hide password button added to every password box (app.js) */
+.pw-field { position: relative; display: block; }
+.pw-field > .form-control { padding-right: 2.75rem; }
+.pw-eye { position: absolute; right: .3rem; top: 50%; transform: translateY(-50%); border: 0; background: transparent; color: var(--cnx-muted); width: 34px; height: 34px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; }
+.pw-eye:hover, .pw-eye:focus-visible { background: var(--cnx-accent-soft); color: var(--cnx-accent); }
+input[type="password"]::-ms-reveal, input[type="password"]::-ms-clear { display: none; } /* Edge's own eye would double ours */
+
+/* Mandatory field marker on labels (RequiredMarkTagHelper / app.js) */
+.req { color: var(--bs-danger, #dc3545); margin-left: .2rem; font-weight: 700; }

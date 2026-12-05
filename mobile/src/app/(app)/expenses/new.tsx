@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -43,7 +44,21 @@ export default function NewExpense() {
       res = await ImagePicker.launchImageLibraryAsync(opts);
     }
     const a = res.canceled ? null : res.assets[0];
-    if (a) update(key, { receipt: { uri: a.uri, name: a.fileName ?? `receipt-${key}.jpg`, type: a.mimeType ?? 'image/jpeg' } });
+    if (!a) return;
+    // Phone photos can be 5-15 MB (and HEIC/PNG); the server takes JPEG/PNG/PDF up to 5 MB, so shrink to a
+    // readable 1600px JPEG (well under 1 MB) before attaching.
+    let uri = a.uri;
+    try {
+      const context = ImageManipulator.manipulate(a.uri);
+      if ((a.width ?? 0) > 1600 || (a.height ?? 0) > 1600) {
+        context.resize(a.width >= a.height ? { width: 1600, height: null } : { width: null, height: 1600 });
+      }
+      const image = await context.renderAsync();
+      uri = (await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.7 })).uri;
+    } catch {
+      // keep the original photo; the server will say if it is too large
+    }
+    update(key, { receipt: { uri, name: `receipt-${key}.jpg`, type: 'image/jpeg' } });
   };
 
   const problems = (): string | null => {
@@ -85,7 +100,7 @@ export default function NewExpense() {
       </View>
     }>
       <View style={{ width: '100%', maxWidth: 680, alignSelf: 'center' }}>
-        <Field label="What is this claim for?" value={title} onChangeText={setTitle} placeholder="e.g. Client visit to Mumbai" maxLength={150} />
+        <Field required label="What is this claim for?" value={title} onChangeText={setTitle} placeholder="e.g. Client visit to Mumbai" maxLength={150} />
         {items.map((i, n) => {
           const c = categories.find((x) => x.id === i.categoryId);
           return (
@@ -98,11 +113,11 @@ export default function NewExpense() {
                   </Pressable>
                 ) : null}
               </Row>
-              <SelectField label="Category" value={i.categoryId} onChange={(v) => update(i.key, { categoryId: v })}
+              <SelectField required label="Category" value={i.categoryId} onChange={(v) => update(i.key, { categoryId: v })}
                 options={categories.map((x) => ({ value: x.id, label: x.name, hint: [x.maxPerItem != null ? `Up to ${money(x.maxPerItem)}` : null, x.receiptRequired ? 'Receipt needed' : null].filter(Boolean).join(' · ') || undefined }))} />
-              <DateField label="Date" value={i.date} onChange={(v) => update(i.key, { date: v })} />
-              <Field label="Description" value={i.description} onChangeText={(t) => update(i.key, { description: t })} placeholder="e.g. Cab from airport" maxLength={200} />
-              <Field label="Amount (₹)" value={i.amount} onChangeText={(t) => update(i.key, { amount: t })} keyboardType="numeric" placeholder="0"
+              <DateField required label="Date" value={i.date} onChange={(v) => update(i.key, { date: v })} />
+              <Field required label="Description" value={i.description} onChangeText={(t) => update(i.key, { description: t })} placeholder="e.g. Cab from airport" maxLength={200} />
+              <Field required label="Amount (₹)" value={i.amount} onChangeText={(t) => update(i.key, { amount: t })} keyboardType="numeric" placeholder="0"
                 hint={c?.maxPerItem != null ? `Limit ${money(c.maxPerItem)} per item` : undefined} />
               {i.receipt ? (
                 <Row gap={spacing.md}>

@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using Codenexify.HRMS.Application.Abstractions;
 using Codenexify.HRMS.Application.Common;
 using Codenexify.HRMS.Application.Time;
@@ -94,12 +94,13 @@ public sealed class SalaryAssignInput
     [Range(1, 1_000_000_000), Display(Name = "Annual gross (₹)")] public decimal AnnualGross { get; set; }
     [Required, Display(Name = "Effective from")] public DateOnly EffectiveFrom { get; set; }
     [Display(Name = "PF applicable")] public bool PfApplicable { get; set; } = true;
+    [Display(Name = "ESIC applicable")] public bool EsiApplicable { get; set; } = true;
     [StringLength(300)] public string? Remarks { get; set; }
     /// <summary>Allow a revision back-dated into finalized months; the difference is paid (or recovered) in the next payroll.</summary>
     [Display(Name = "Back-dated: pay arrears in the next payroll")] public bool PayArrears { get; set; }
 }
 
-public sealed record SalaryRosterRow(int EmployeeId, string Name, string Code, string? Department, string? Structure, decimal? AnnualGross, DateOnly? EffectiveFrom, bool PfApplicable);
+public sealed record SalaryRosterRow(int EmployeeId, string Name, string Code, string? Department, string? Structure, decimal? AnnualGross, DateOnly? EffectiveFrom, bool PfApplicable, bool EsiApplicable = true);
 public sealed record SalaryBreakup(decimal AnnualGross, decimal MonthlyGross, IReadOnlyList<(string Name, ComponentType Type, decimal Monthly)> Components,
     decimal EmployerPf, decimal EmployerEsi, decimal MonthlyCtc, string? Error);
 
@@ -117,7 +118,7 @@ public interface IPayrollSetupService
     Task<IReadOnlyList<EmployeeSalary>> HistoryAsync(int employeeId, CancellationToken ct = default);
     /// <returns>Arrears created for a back-dated revision: positive = paid, negative = recovered, 0 = none.</returns>
     Task<Result<decimal>> AssignAsync(int employeeId, SalaryAssignInput input, CancellationToken ct = default);
-    Task<SalaryBreakup> PreviewAsync(int structureId, decimal annualGross, bool pfApplicable, CancellationToken ct = default);
+    Task<SalaryBreakup> PreviewAsync(int structureId, decimal annualGross, bool pfApplicable, CancellationToken ct = default, bool esiApplicable = true);
     Task<EmployeeSalary?> SalaryAsOfAsync(int employeeId, DateOnly date, CancellationToken ct = default);
     Task<IReadOnlyList<ComponentDef>> DefinitionsAsync(int structureId, CancellationToken ct = default);
 }
@@ -256,13 +257,13 @@ public sealed class PayrollSetupService(IAppDbContext db, ICurrentContext contex
         {
             e.Id, Name = e.FirstName + " " + e.LastName, e.EmployeeCode, Dept = e.Department != null ? e.Department.Name : null,
             Salary = db.EmployeeSalaries.Where(s => s.EmployeeId == e.Id && s.EffectiveFrom <= today).OrderByDescending(s => s.EffectiveFrom)
-                .Select(s => new { s.AnnualGross, s.EffectiveFrom, s.PfApplicable, Structure = s.Structure.Name }).FirstOrDefault()
+                .Select(s => new { s.AnnualGross, s.EffectiveFrom, s.PfApplicable, s.EsiApplicable, Structure = s.Structure.Name }).FirstOrDefault()
         });
         if (missingOnly) rows = rows.Where(r => r.Salary == null);
         var total = await rows.CountAsync(ct);
         var items = await rows.OrderBy(r => r.Name).Skip((page - 1) * size).Take(size).ToListAsync(ct);
         return new PagedResult<SalaryRosterRow>(items.Select(r => new SalaryRosterRow(r.Id, r.Name, r.EmployeeCode, r.Dept, r.Salary?.Structure,
-            r.Salary?.AnnualGross, r.Salary?.EffectiveFrom, r.Salary?.PfApplicable ?? true)).ToList(), total, page, size);
+            r.Salary?.AnnualGross, r.Salary?.EffectiveFrom, r.Salary?.PfApplicable ?? true, r.Salary?.EsiApplicable ?? true)).ToList(), total, page, size);
     }
 
     public async Task<IReadOnlyList<EmployeeSalary>> HistoryAsync(int employeeId, CancellationToken ct = default) =>
@@ -279,7 +280,7 @@ public sealed class PayrollSetupService(IAppDbContext db, ICurrentContext contex
         if (employee is null) return Result<decimal>.Fail("Employee not found.");
         if (!employee.IsCurrent) return Result<decimal>.Fail("Salary cannot be set for a former employee.");
         if (!await db.SalaryStructures.AnyAsync(s => s.Id == input.SalaryStructureId && s.IsActive, ct)) return Result<decimal>.Fail("Select an active salary structure.");
-        var preview = await PreviewAsync(input.SalaryStructureId, input.AnnualGross, input.PfApplicable, ct);
+        var preview = await PreviewAsync(input.SalaryStructureId, input.AnnualGross, input.PfApplicable, ct, input.EsiApplicable);
         if (preview.Error is not null) return Result<decimal>.Fail(preview.Error);
 
         // Finalized months never change. A back-dated revision instead creates a one-time arrears (or recovery)
@@ -326,12 +327,13 @@ public sealed class PayrollSetupService(IAppDbContext db, ICurrentContext contex
         salary.AnnualGross = input.AnnualGross;
         salary.EffectiveFrom = input.EffectiveFrom;
         salary.PfApplicable = input.PfApplicable;
+        salary.EsiApplicable = input.EsiApplicable;
         salary.Remarks = input.Remarks?.Trim();
         await db.SaveChangesAsync(ct);
         return Result<decimal>.Ok(arrears is null ? 0 : arrears.IsDeduction ? -arrears.Amount : arrears.Amount);
     }
 
-    public async Task<SalaryBreakup> PreviewAsync(int structureId, decimal annualGross, bool pfApplicable, CancellationToken ct = default)
+    public async Task<SalaryBreakup> PreviewAsync(int structureId, decimal annualGross, bool pfApplicable, CancellationToken ct = default, bool esiApplicable = true)
     {
         var defs = await DefinitionsAsync(structureId, ct);
         var monthly = PayrollEngine.R(annualGross / 12m);
@@ -348,7 +350,7 @@ public sealed class PayrollSetupService(IAppDbContext db, ICurrentContext contex
                 var b = settings.PfRestrictToCeiling ? Math.Min(pfWages, rates.PfWageCeiling) : pfWages;
                 erPf = PayrollEngine.R(b * rates.PfEmployerRate / 100m) + PayrollEngine.R(Math.Min(pfWages, rates.PfWageCeiling) * rates.EdliRate / 100m) + PayrollEngine.R(b * rates.PfAdminChargesRate / 100m);
             }
-            if (settings.EsiEnabled && monthly <= rates.EsiWageLimit)
+            if (settings.EsiEnabled && esiApplicable && monthly <= rates.EsiWageLimit)
                 erEsi = Math.Ceiling(amounts.Where(a => a.Component.IsEsiWage && a.Component.Type == ComponentType.Earning).Sum(a => a.MonthlyAmount) * rates.EsiEmployerRate / 100m);
         }
         return new SalaryBreakup(annualGross, monthly, amounts.Select(a => (a.Component.Name, a.Component.Type, a.MonthlyAmount)).ToList(), erPf, erEsi, monthly + erPf + erEsi, null);

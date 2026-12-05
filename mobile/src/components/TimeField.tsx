@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { radius, spacing } from '@/theme/theme';
 import { useTheme } from '@/theme/ThemeProvider';
-import { Button, Row, T } from './ui';
+import { Button, FieldLabel, Row, T } from './ui';
 
 const hours = Array.from({ length: 24 }, (_, i) => i);
 const minutes = Array.from({ length: 12 }, (_, i) => i * 5);
@@ -13,7 +13,7 @@ const two = (n: number) => String(n).padStart(2, '0');
  * 24-hour time picker that works the same on Android, iOS and web: tap the field, pick the hour, then the minute
  * (5-minute steps). Value is "HH:mm" or "" for none. Shown inline (not a separate window), so it works inside a Sheet.
  */
-export function TimeField({ label, value, onChange, placeholder = 'Pick a time' }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string }) {
+export function TimeField({ label, value, onChange, placeholder = 'Pick a time', required }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; required?: boolean }) {
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
   const [h, m] = value ? value.split(':').map(Number) : [null, null];
@@ -21,7 +21,7 @@ export function TimeField({ label, value, onChange, placeholder = 'Pick a time' 
 
   return (
     <View style={{ gap: spacing.xs, marginBottom: spacing.md, flex: 1 }}>
-      <T v="caption" muted>{label.toUpperCase()}</T>
+      <FieldLabel label={label} required={required} />
       <Pressable onPress={() => setOpen((o) => !o)} accessibilityRole="button" accessibilityState={{ expanded: open }}
         accessibilityLabel={`${label}: ${value || 'not set'}`}
         style={[styles.field, { borderColor: open ? colors.accent : colors.border, backgroundColor: colors.surface }]}>

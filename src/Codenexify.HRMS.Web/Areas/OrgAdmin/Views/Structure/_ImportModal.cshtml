@@ -1,0 +1,21 @@
+@* Bulk upload from the Excel template. Model: (kind as in the URL, plural label for people). *@
+@model (string Kind, string Label)
+<div class="modal fade" id="import-@Model.Kind" tabindex="-1" aria-labelledby="import-@Model.Kind-title">
+    <div class="modal-dialog">
+        <form class="modal-content" method="post" action="/org/structure/import/@Model.Kind" enctype="multipart/form-data" asp-antiforgery="true">
+            <div class="modal-header"><h5 class="modal-title" id="import-@Model.Kind-title">Upload @Model.Label</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+            <div class="modal-body">
+                <ol class="small ps-3 mb-3">
+                    <li class="mb-1"><a href="/org/structure/template/@Model.Kind" download><i class="bi bi-file-earmark-spreadsheet me-1"></i>Download the @Model.Label template</a> (Excel).</li>
+                    <li class="mb-1">Fill the first sheet, one row per entry. The “How to fill” sheet explains every column and has examples.</li>
+                    <li>Upload it here. A row matching an existing entry updates it; blank cells keep its current values.</li>
+                </ol>
+                <label class="form-label" for="import-@Model.Kind-file">Filled template (.xlsx, up to 2 MB, 500 rows)</label>
+                <input class="form-control" type="file" id="import-@Model.Kind-file" name="file" required
+                       accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
+                <div class="form-text">Nothing is saved if any row has a problem: you'll see every row to fix.</div>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-accent" type="submit"><i class="bi bi-upload me-1"></i>Upload</button></div>
+        </form>
+    </div>
+</div>

@@ -25,17 +25,22 @@ export function createQueryClient() {
 }
 
 /**
- * What is kept on the device between launches, so Home appears instantly on the next start and refreshes in place.
- * Only small summaries: profile and permissions, leave, approvals, the HR dashboard, holidays, celebrations, tasks, the
- * attendance calendar and correction requests. Never payslips, the directory, notifications, the social wall or device
- * sessions; and not today's attendance, which must never show yesterday's clock-in state, even briefly (the calendar's
- * today cell is always drawn from today's live figure).
+ * What is kept on the device between launches, so screens open instantly with what was there last time and refresh in
+ * place (no loading placeholders on a slow network). Everyday lists only. Never pay or money detail (payslips, tax,
+ * compensation, payroll), the directory, notifications, the social wall, device sessions, anonymous feedback, selfies or
+ * employee records; and not today's attendance, which must never show yesterday's clock-in state, even briefly (the
+ * calendar's today cell is always drawn from today's live figure).
  */
+const KEEP = new Set(['me', 'leave', 'approvals', 'holidays', 'celebrations', 'tasks', 'expenses', 'travel', 'assets', 'surveys',
+  'goals', 'reviews', 'onboarding', 'sign', 'leaderboard', 'values', 'skills', 'oneOnOnes', 'feedbackHub', 'promotions', 'pips']);
+const KEEP_HR = new Set(['dashboard', 'lookups', 'orgChart', 'leave', 'expenses', 'travel', 'onboarding', 'exits', 'surveys', 'profileRequests']);
+
 function keep(q: Query): boolean {
   if (q.state.status !== 'success') return false;
   const [a, b] = q.queryKey as unknown[];
-  return a === 'me' || a === 'leave' || a === 'approvals' || a === 'holidays' || a === 'celebrations' || a === 'tasks'
-    || (a === 'hr' && b === 'dashboard') || (a === 'attendance' && (b === 'month' || b === 'regularizations'));
+  return KEEP.has(a as string)
+    || (a === 'hr' && KEEP_HR.has(b as string))
+    || (a === 'attendance' && (b === 'month' || b === 'regularizations'));
 }
 
 export const persister = createAsyncStoragePersister({ storage: AsyncStorage, key: 'cnx.queryCache', throttleTime: 1500 });

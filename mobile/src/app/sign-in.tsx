@@ -70,12 +70,12 @@ export default function SignIn() {
     <View style={[styles.formCard, { backgroundColor: colors.surface, borderColor: colors.border }, wide ? { maxWidth: 440, width: '100%' } : null]}>
       <T v="title">Sign in</T>
       <T muted style={{ marginTop: spacing.xs, marginBottom: spacing.xl }}>Use the company code and email your HR team gave you.</T>
-      <Field label="Company code" value={company} onChangeText={setCompany} autoCapitalize="none" autoCorrect={false} placeholder="e.g. acme"
+      <Field required label="Company code" value={company} onChangeText={setCompany} autoCapitalize="none" autoCorrect={false} placeholder="e.g. acme"
         textContentType="organizationName" returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => emailRef.current?.focus()} onFocus={reveal} />
-      <Field label="Work email" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address"
+      <Field required label="Work email" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address"
         placeholder="you@company.com" textContentType="username" autoComplete="email" inputRef={emailRef}
         returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => passwordRef.current?.focus()} onFocus={reveal} />
-      <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry={!showPassword} textContentType="password"
+      <Field required label="Password" value={password} onChangeText={setPassword} secureTextEntry={!showPassword} textContentType="password"
         autoComplete="password" inputRef={passwordRef} returnKeyType="go" onSubmitEditing={submit} onFocus={reveal}
         right={
           <Pressable onPress={() => setShowPassword((v) => !v)} hitSlop={10} accessibilityRole="button" accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}>
@@ -103,7 +103,7 @@ export default function SignIn() {
       </Row>
       {showServer ? (
         <View style={{ marginTop: spacing.lg }}>
-          <Field label="Server address" value={server} onChangeText={setServer} autoCapitalize="none" autoCorrect={false} keyboardType="url"
+          <Field required label="Server address" value={server} onChangeText={setServer} autoCapitalize="none" autoCorrect={false} keyboardType="url"
             onFocus={reveal} hint="Only change this if your company hosts its own HRMS." />
         </View>
       ) : null}

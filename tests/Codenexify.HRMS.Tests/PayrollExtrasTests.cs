@@ -186,9 +186,14 @@ public sealed class PayrollExtrasTests : IAsyncLifetime
         Assert.Contains("receipt", (await As<Result<int>, IExpenseService>(_org, empUser, s => s.SubmitAsync(emp, Claim(800), new Dictionary<int, UploadedFile>()))).Error);
         Assert.Contains("1,500", (await As<Result<int>, IExpenseService>(_org, empUser, s => s.SubmitAsync(emp, Claim(2000), new Dictionary<int, UploadedFile> { [0] = Png() }))).Error);
         var fake = new UploadedFile(new MemoryStream(Encoding.ASCII.GetBytes("not an image")), "bill.png", 12);
-        Assert.Contains("does not match", (await As<Result<int>, IExpenseService>(_org, empUser, s => s.SubmitAsync(emp, Claim(800), new Dictionary<int, UploadedFile> { [0] = fake }))).Error);
+        Assert.Contains("isn’t a photo", (await As<Result<int>, IExpenseService>(_org, empUser, s => s.SubmitAsync(emp, Claim(800), new Dictionary<int, UploadedFile> { [0] = fake }))).Error);
 
-        var id = (await As<Result<int>, IExpenseService>(_org, empUser, s => s.SubmitAsync(emp, Claim(800), new Dictionary<int, UploadedFile> { [0] = Png() }))).Value;
+        // A phone photo re-encoded as JPEG that kept its gallery name (.heic) is judged by its content, and stored as .jpg.
+        var photo = new UploadedFile(new MemoryStream([0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3, 4]), "IMG_2001.heic", 8);
+        var submitted = await As<Result<int>, IExpenseService>(_org, empUser, s => s.SubmitAsync(emp, Claim(800), new Dictionary<int, UploadedFile> { [0] = photo }));
+        Assert.True(submitted.Succeeded, submitted.Error);
+        var id = submitted.Value;
+        Assert.Equal("IMG_2001.jpg", (await As<ExpenseClaimView?, IExpenseService>(_org, empUser, s => s.GetAsync(id, emp, null)))!.Items[0].ReceiptFileName);
         Assert.Single(await As<IReadOnlyList<ExpenseClaimRow>, IExpenseService>(_org, mgrUser, s => s.AwaitingManagerAsync(mgrUser)));
 
         // Isolation: another organization's people can't see or decide the claim, nor open its receipt.

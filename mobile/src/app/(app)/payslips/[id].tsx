@@ -1,6 +1,8 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
-import { Card, ErrorView, LoadingCards, Row, Screen, SectionTitle, T } from '@/components/ui';
+import { Button, Card, ErrorView, LoadingCards, Row, Screen, SectionTitle, T } from '@/components/ui';
+import { useRun } from '@/components/useRun';
+import { openFile } from '@/lib/files';
 import { money, monthName } from '@/lib/format';
 import { usePayslip } from '@/lib/queries';
 import type { PayslipLine } from '@/lib/types';
@@ -36,6 +38,7 @@ export default function PayslipDetail() {
   const { colors, sizeClass } = useTheme();
   const q = usePayslip(Number(id));
   const p = q.data;
+  const run = useRun();
   return (
     <Screen onRefresh={() => q.refetch()} refreshing={q.isRefetching}>
       <Stack.Screen options={{ title: p ? `${monthName(p.month)} ${p.year}` : 'Payslip' }} />
@@ -55,6 +58,10 @@ export default function PayslipDetail() {
             <Lines title="Deductions" lines={p.deductions} total={p.totalDeductions} sign="−" />
           </View>
           <Lines title="Paid by the company (not in your pay)" lines={p.employerContributions} />
+          <View style={{ marginTop: spacing.lg }}>
+            <Button title="Download payslip (PDF)" icon="download-outline" kind="secondary" full
+              onPress={() => run(() => openFile(`/api/v1/me/payslips/${p.id}/pdf`))} />
+          </View>
           <T v="caption" muted center style={{ marginTop: spacing.xl }}>{p.organization} · payroll {p.status.toLowerCase()}</T>
         </>
       )}

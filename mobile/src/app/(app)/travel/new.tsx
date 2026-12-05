@@ -55,18 +55,18 @@ export default function NewTrip() {
       </View>
     }>
       <View style={{ width: '100%', maxWidth: 680, alignSelf: 'center' }}>
-        <Field label="Purpose" value={purpose} onChangeText={setPurpose} placeholder="e.g. Customer workshop" maxLength={300} />
+        <Field required label="Purpose" value={purpose} onChangeText={setPurpose} placeholder="e.g. Customer workshop" maxLength={300} />
         <Row gap={spacing.md} align="flex-start">
-          <View style={{ flex: 1 }}><Field label="From" value={from} onChangeText={setFrom} placeholder="City" maxLength={100} /></View>
-          <View style={{ flex: 1 }}><Field label="To" value={to} onChangeText={setTo} placeholder="City" maxLength={100} /></View>
+          <View style={{ flex: 1 }}><Field required label="From" value={from} onChangeText={setFrom} placeholder="City" maxLength={100} /></View>
+          <View style={{ flex: 1 }}><Field required label="To" value={to} onChangeText={setTo} placeholder="City" maxLength={100} /></View>
         </Row>
         <Card style={{ marginBottom: spacing.md }}>
-          <DateField label="Departure" value={depart} onChange={setDepart} min={todayIso()} />
+          <DateField required label="Departure" value={depart} onChange={setDepart} min={todayIso()} />
           <Row style={{ justifyContent: 'space-between', marginBottom: spacing.md }}>
             <T v="bodyStrong">Return trip</T>
             <Switch value={roundTrip} onValueChange={setRoundTrip} trackColor={{ true: colors.accent }} accessibilityLabel="Return trip" />
           </Row>
-          {roundTrip ? <DateField label="Return" value={returnOn ?? depart} onChange={setRet} min={depart} /> : null}
+          {roundTrip ? <DateField required label="Return" value={returnOn ?? depart} onChange={setRet} min={depart} /> : null}
         </Card>
         <Chips label="Travel by" options={modes} value={mode} onChange={setMode} />
         <Row style={{ justifyContent: 'space-between', marginBottom: spacing.md }}>

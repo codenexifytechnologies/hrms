@@ -4,7 +4,7 @@ import { Animated, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet,
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { radius, spacing, type } from '@/theme/theme';
 import { useTheme } from '@/theme/ThemeProvider';
-import { Button, Row, T } from './ui';
+import { Button, Row, T, noAutofill } from './ui';
 
 type ToastKind = 'success' | 'error' | 'info';
 type ConfirmOptions = {
@@ -74,7 +74,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
             {dialog?.message ? <T muted style={{ marginTop: spacing.sm }}>{dialog.message}</T> : null}
             {dialog?.input ? (
               <TextInput
-                value={text} onChangeText={setText} placeholder={dialog.input.placeholder} placeholderTextColor={colors.textMuted} multiline autoFocus
+                value={text} onChangeText={setText} placeholder={dialog.input.placeholder} placeholderTextColor={colors.textMuted} multiline autoFocus {...noAutofill}
                 style={[type.body, styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.background }]}
               />
             ) : null}

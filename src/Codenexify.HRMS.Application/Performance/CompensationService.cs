@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using Codenexify.HRMS.Application.Abstractions;
 using Codenexify.HRMS.Application.Common;
 using Codenexify.HRMS.Application.CoreHr;
@@ -287,7 +287,7 @@ public sealed class CompensationService(IAppDbContext db, ICurrentContext contex
                 if (salary is null) { l.ApplyError = "No salary set up."; continue; }
                 var r = await payroll.AssignAsync(l.EmployeeId, new SalaryAssignInput
                 {
-                    SalaryStructureId = salary.SalaryStructureId, AnnualGross = gross, EffectiveFrom = c.EffectiveOn, PfApplicable = salary.PfApplicable,
+                    SalaryStructureId = salary.SalaryStructureId, AnnualGross = gross, EffectiveFrom = c.EffectiveOn, PfApplicable = salary.PfApplicable, EsiApplicable = salary.EsiApplicable,
                     Remarks = $"{c.Name}", PayArrears = c.EffectiveOn < today
                 }, ct);
                 if (!r.Succeeded) { l.ApplyError = r.Error is { Length: > 500 } e ? e[..500] : r.Error; continue; }

@@ -64,7 +64,7 @@ function AddKeyResult({ goalId, onClose }: { goalId: number; onClose: () => void
   };
   return (
     <Sheet title="Add a key result" onClose={onClose}>
-      <Field label="Key result" value={title} onChangeText={setTitle} maxLength={200} placeholder="e.g. Reduce average response time" autoFocus />
+      <Field required label="Key result" value={title} onChangeText={setTitle} maxLength={200} placeholder="e.g. Reduce average response time" autoFocus />
       <Chips label="Measured as" options={krTypes} value={type} onChange={setType} />
       {type !== 'Milestone' ? (
         <Row gap={spacing.md} align="flex-start">

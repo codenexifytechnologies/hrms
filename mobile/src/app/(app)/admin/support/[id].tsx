@@ -30,7 +30,7 @@ export default function Ticket() {
         ? <Button title="Reopen ticket" kind="secondary" icon="refresh" full loading={reopen.isPending} onPress={() => run(() => reopen.mutateAsync(t.id), 'Ticket reopened.')} />
         : (
           <View style={{ gap: spacing.sm }}>
-            <Field label="Your reply" value={body} onChangeText={setBody} multiline numberOfLines={3} maxLength={4000} style={{ minHeight: 80, textAlignVertical: 'top' }} />
+            <Field required label="Your reply" value={body} onChangeText={setBody} multiline numberOfLines={3} maxLength={4000} style={{ minHeight: 80, textAlignVertical: 'top' }} />
             <Row gap={spacing.sm}>
               <View style={{ flex: 1 }}><Button title="Close" kind="ghost" full onPress={async () => {
                 if (await confirm({ title: 'Close this ticket?', message: 'You can reopen it later if the problem comes back.', confirm: 'Close ticket' }))

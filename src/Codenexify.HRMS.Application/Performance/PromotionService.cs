@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using Codenexify.HRMS.Application.Abstractions;
 using Codenexify.HRMS.Application.Catalog;
 using Codenexify.HRMS.Application.Common;
@@ -179,7 +179,7 @@ public sealed class PromotionService(IAppDbContext db, ICurrentContext context, 
             {
                 var r = await payroll.AssignAsync(emp.Id, new SalaryAssignInput
                 {
-                    SalaryStructureId = current.SalaryStructureId, AnnualGross = gross, EffectiveFrom = c.EffectiveOn, PfApplicable = current.PfApplicable,
+                    SalaryStructureId = current.SalaryStructureId, AnnualGross = gross, EffectiveFrom = c.EffectiveOn, PfApplicable = current.PfApplicable, EsiApplicable = current.EsiApplicable,
                     Remarks = $"Promotion #{c.Id}", PayArrears = c.EffectiveOn < today
                 }, ct);
                 if (!r.Succeeded) { c.ApplyError = r.Error is { Length: > 500 } e ? e[..500] : r.Error; await db.SaveChangesAsync(ct); return Result.Fail(r.Error!); }

@@ -229,6 +229,21 @@ public interface IExcelExporter
     byte[] Export(string sheetName, IReadOnlyList<string> headers, IEnumerable<IReadOnlyList<object?>> rows);
 }
 
+/// <summary>A column of an upload template: its header, whether it must be filled, and the help shown in the template.</summary>
+public sealed record TemplateColumn(string Header, bool Required, string Help);
+
+/// <summary>A data row read from an uploaded sheet: its row number in the sheet and its cells by header (case-insensitive).</summary>
+public sealed record SheetRow(int Number, IReadOnlyDictionary<string, string> Cells);
+
+/// <summary>Excel upload templates: a blank sheet to fill in (with an instructions sheet), and reading it back.</summary>
+public interface ISpreadsheetTemplates
+{
+    /// <param name="rule">How rows are applied, shown under the instructions; null means the add-or-update rule.</param>
+    byte[] Template(string sheetName, IReadOnlyList<TemplateColumn> columns, IReadOnlyList<IReadOnlyList<string>> examples, string? rule = null);
+    /// <summary>The first sheet's rows under its header row, skipping blank rows. Null when the file isn't a readable .xlsx workbook.</summary>
+    IReadOnlyList<SheetRow>? Read(Stream content, int maxRows);
+}
+
 /// <summary>Writes named business actions to the audit trail (data changes are captured automatically).</summary>
 public interface IAuditWriter
 {

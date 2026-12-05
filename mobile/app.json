@@ -75,8 +75,7 @@
         {
           "icon": "./assets/notification-icon.png",
           "color": "#F5B841",
-          "defaultChannel": "cnx-general",
-          "sounds": ["./assets/sounds/cnx_chime.wav", "./assets/sounds/cnx_action.wav"]
+          "defaultChannel": "hrms-general"
         }
       ]
     ],

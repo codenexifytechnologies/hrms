@@ -260,7 +260,8 @@ public sealed class EmployeeService(
             };
         }
 
-        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        // A bulk upload already runs inside its own all-or-nothing transaction.
+        await using var tx = db.Database.CurrentTransaction is null ? await db.Database.BeginTransactionAsync(ct) : null;
         var settings = await SettingsAsync(ct);
         var number = settings.NextEmployeeNumber;
         var code = settings.FormatEmployeeCode(number);
@@ -288,7 +289,7 @@ public sealed class EmployeeService(
             // The settings row (employee number sequence) changed underneath us: another employee was added concurrently.
             return Result<int>.Fail("Another employee was added at the same moment. Please submit again.");
         }
-        await tx.CommitAsync(ct);
+        if (tx is not null) await tx.CommitAsync(ct);
         return Result<int>.Ok(employee.Id);
     }
 

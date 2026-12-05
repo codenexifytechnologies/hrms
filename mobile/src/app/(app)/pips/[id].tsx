@@ -34,15 +34,15 @@ function Sheets({ p, kind, onClose }: { p: PipDetail; kind: SheetKind; onClose: 
   if (kind === 'check') return (
     <Sheet title="Add a check-in" onClose={onClose}>
       <Chips label="Progress" options={progressLabels} value={progress} onChange={setProgress} />
-      <Field label="Note" value={note} onChangeText={setNote} multiline numberOfLines={4} maxLength={2000} style={{ minHeight: 100, textAlignVertical: 'top' }} />
+      <Field required label="Note" value={note} onChangeText={setNote} multiline numberOfLines={4} maxLength={2000} style={{ minHeight: 100, textAlignVertical: 'top' }} />
       <Button title="Add check-in" full loading={check.isPending} disabled={!note.trim()} onPress={async () => done(await run(() => check.mutateAsync({ id: p.id, progress, note: note.trim() }), 'Check-in added.'))} />
       <Button title="Cancel" kind="ghost" full onPress={onClose} />
     </Sheet>
   );
   if (kind === 'extend') return (
     <Sheet title="Extend the plan" onClose={onClose}>
-      <DateField label="New end date" value={newEnd} onChange={setNewEnd} min={addDays(p.endsOn, 1)} />
-      <Field label="Reason" value={note} onChangeText={setNote} multiline numberOfLines={3} maxLength={1000} style={{ minHeight: 80, textAlignVertical: 'top' }} />
+      <DateField required label="New end date" value={newEnd} onChange={setNewEnd} min={addDays(p.endsOn, 1)} />
+      <Field required label="Reason" value={note} onChangeText={setNote} multiline numberOfLines={3} maxLength={1000} style={{ minHeight: 80, textAlignVertical: 'top' }} />
       <Button title="Extend" full loading={extend.isPending} disabled={!note.trim()} onPress={async () => done(await run(() => extend.mutateAsync({ id: p.id, newEnd, reason: note.trim() }), 'Plan extended.'))} />
       <Button title="Cancel" kind="ghost" full onPress={onClose} />
     </Sheet>
@@ -50,7 +50,7 @@ function Sheets({ p, kind, onClose }: { p: PipDetail; kind: SheetKind; onClose: 
   return (
     <Sheet title="Record the outcome" onClose={onClose}>
       <Chips label="Outcome" options={outcomes} value={outcome} onChange={setOutcome} />
-      <Field label="Note" value={note} onChangeText={setNote} multiline numberOfLines={4} maxLength={2000} style={{ minHeight: 100, textAlignVertical: 'top' }} />
+      <Field required label="Note" value={note} onChangeText={setNote} multiline numberOfLines={4} maxLength={2000} style={{ minHeight: 100, textAlignVertical: 'top' }} />
       <Button title="Save outcome" kind={outcome === 'NotPassed' || outcome === 'Cancelled' ? 'danger' : 'primary'} full loading={close.isPending} disabled={!note.trim()}
         onPress={async () => done(await run(() => close.mutateAsync({ id: p.id, outcome, note: note.trim() }), outcome === 'Cancelled' ? 'Plan cancelled.' : 'Outcome recorded.'))} />
       <Button title="Cancel" kind="ghost" full onPress={onClose} />

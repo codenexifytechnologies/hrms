@@ -40,23 +40,23 @@ function Form({ form, goal }: { form: GoalForm; goal: GoalDetail | null }) {
       </View>
     }>
       <View style={{ width: '100%', maxWidth: 680, alignSelf: 'center' }}>
-        <Field label="Goal" value={v.title} onChangeText={(t) => set({ title: t })} maxLength={200} placeholder="e.g. Launch the customer portal" />
+        <Field required label="Goal" value={v.title} onChangeText={(t) => set({ title: t })} maxLength={200} placeholder="e.g. Launch the customer portal" />
         <Field label="Description (optional)" value={v.description ?? ''} onChangeText={(t) => set({ description: t })} multiline numberOfLines={3} maxLength={2000}
           style={{ minHeight: 80, textAlignVertical: 'top' }} />
         {levels.length > 1 ? <Chips label="Level" options={levels} value={v.level} onChange={(l) => set({ level: l as GoalInput['level'] })} /> : null}
         {v.level === 'Individual' && form.owners.length > 1 ? (
-          <SelectField label="Whose goal" value={v.ownerEmployeeId} onChange={(id) => set({ ownerEmployeeId: id })}
+          <SelectField required label="Whose goal" value={v.ownerEmployeeId} onChange={(id) => set({ ownerEmployeeId: id })}
             options={form.owners.map((o) => ({ value: o.id, label: o.id === form.me ? `${o.name} (me)` : o.name }))} />
         ) : null}
         {v.level === 'Department' ? (
-          <SelectField label="Department" value={v.departmentId} onChange={(id) => set({ departmentId: id })} options={form.departments.map((d) => ({ value: d.id, label: d.name }))} />
+          <SelectField required label="Department" value={v.departmentId} onChange={(id) => set({ departmentId: id })} options={form.departments.map((d) => ({ value: d.id, label: d.name }))} />
         ) : null}
         {form.parents.length ? (
           <SelectField label="Supports (optional)" value={v.parentGoalId ?? -1} onChange={(id) => set({ parentGoalId: id === -1 ? null : id })}
             options={[{ value: -1, label: 'No parent goal' }, ...form.parents.filter((p) => p.id !== goal?.id).map((p) => ({ value: p.id, label: p.title, hint: p.level === 'Company' ? 'Company' : p.departmentName ?? 'Department' }))]} />
         ) : null}
-        <DateField label="Start" value={v.startsOn} onChange={(d) => set({ startsOn: d })} />
-        <DateField label="Due" value={v.dueOn} onChange={(d) => set({ dueOn: d })} min={v.startsOn} />
+        <DateField required label="Start" value={v.startsOn} onChange={(d) => set({ startsOn: d })} />
+        <DateField required label="Due" value={v.dueOn} onChange={(d) => set({ dueOn: d })} min={v.startsOn} />
       </View>
     </Screen>
   );

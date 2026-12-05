@@ -1,4 +1,4 @@
-using Codenexify.HRMS.Domain.CoreHr;
+﻿using Codenexify.HRMS.Domain.CoreHr;
 using Codenexify.HRMS.Domain.Payroll;
 
 namespace Codenexify.HRMS.Application.Payroll;
@@ -29,6 +29,8 @@ public sealed class PayInput
     public required IReadOnlyList<ComponentDef> Components { get; init; }
     public required StatutoryRateSet Rates { get; init; }
     public bool PfApplicable { get; init; } = true;
+    /// <summary>The employee's own ESIC choice (company ESI must also be on).</summary>
+    public bool EsiApplicable { get; init; } = true;
     public bool PfEnabled { get; init; } = true;
     public bool PfRestrictToCeiling { get; init; } = true;
     public bool EsiEnabled { get; init; } = true;
@@ -142,7 +144,7 @@ public static class PayrollEngine
 
         // ---- ESI: eligibility on the full monthly gross; contribution on wages actually paid (incl. overtime), rounded up.
         decimal esiWages = 0;
-        if (input.EsiEnabled && monthlyGross <= rates.EsiWageLimit)
+        if (input.EsiEnabled && input.EsiApplicable && monthlyGross <= rates.EsiWageLimit)
         {
             esiWages = earnedComponents.Where(x => x.a.Component.IsEsiWage).Sum(x => x.Item2) + R(input.OvertimePay);
             if (esiWages > 0)

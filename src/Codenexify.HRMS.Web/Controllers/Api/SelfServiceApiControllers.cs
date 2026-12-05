@@ -191,6 +191,19 @@ public sealed class PayslipsApiController(IEmployeeService employees, IPayrollRu
             earnings = Lines(PayrollLineKind.Earning), deductions = Lines(PayrollLineKind.Deduction), employerContributions = Lines(PayrollLineKind.EmployerContribution)
         });
     }
+
+    /// <summary>The same payslip PDF as the web portal (own, published payslips only).</summary>
+    [HttpGet("{id:int}/pdf")]
+    public async Task<IActionResult> Pdf(int id, [FromServices] Application.Documents.IPdfRenderer pdf,
+        [FromServices] Application.Tenancy.ITenantAdminService admin, CancellationToken ct)
+    {
+        if (await MyEmployeeIdAsync(ct) is not int me) return NotLinked();
+        var slip = await runs.PayslipAsync(id, me, ct);
+        if (slip is null) return NotFound();
+        var org = await admin.GetOrganizationAsync(ct);
+        return File(pdf.Payslip(Application.Documents.PdfModels.FromPayslip(slip, org.BrandColor)), "application/pdf",
+            $"Payslip-{slip.Employee.EmployeeCode}-{slip.Run.Year}-{slip.Run.Month:00}.pdf");
+    }
 }
 
 [Route("api/v1/me/notifications")]

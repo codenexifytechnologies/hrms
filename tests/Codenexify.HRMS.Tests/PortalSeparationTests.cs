@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -655,11 +655,11 @@ public sealed class PortalSeparationTests : IClassFixture<HrmsWebFactory>, IAsyn
 
         // Every kind of event gets its own channel and marker.
         var style = Application.Engagement.PushStyle.For;
-        Assert.Equal(("cnx-action", "⏳"), (style("Overtime claim", "/me/approvals").Channel, style("Overtime claim", "/me/approvals").Emoji));
-        Assert.Equal(("cnx-money", "💰"), (style("Payslip available", "/me/payslips").Channel, style("Payslip available", "/me/payslips").Emoji));
-        Assert.Equal(("cnx-attendance", "❌"), (style("Correction not approved", "/me/attendance").Channel, style("Correction not approved", "/me/attendance").Emoji));
-        Assert.Equal(("cnx-people", "📣"), (style("Announcement: Diwali party", "/me/wall/post/4").Channel, style("Announcement: Diwali party", "/me/wall/post/4").Emoji));
-        Assert.Equal("cnx_action", style("Letter to sign", "/me/sign/3").Sound);
+        Assert.Equal(("hrms-action", "⏳"), (style("Overtime claim", "/me/approvals").Channel, style("Overtime claim", "/me/approvals").Emoji));
+        Assert.Equal(("hrms-money", "💰"), (style("Payslip available", "/me/payslips").Channel, style("Payslip available", "/me/payslips").Emoji));
+        Assert.Equal(("hrms-attendance", "❌"), (style("Correction not approved", "/me/attendance").Channel, style("Correction not approved", "/me/attendance").Emoji));
+        Assert.Equal(("hrms-people", "📣"), (style("Announcement: Diwali party", "/me/wall/post/4").Channel, style("Announcement: Diwali party", "/me/wall/post/4").Emoji));
+        Assert.Equal("default", style("Letter to sign", "/me/sign/3").Sound);
 
         // A phone whose app was uninstalled loses its token; a signed-out phone gets nothing.
         _factory.Push.Dead.Add("fcm-tablet");

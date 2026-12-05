@@ -1,6 +1,6 @@
 /* =====================================================================================================================
-   Codenexify HRMS - full database script (schema for every module, 25 migrations, latest: 20261129151140_AttendanceRegularization)
-   Generated 2026-11-29 20:49 by database/Generate-FullDatabaseScript.ps1. Do not edit by hand.
+   Codenexify HRMS - full database script (schema for every module, 26 migrations, latest: 20261205152238_EmployeeEsiChoice)
+   Generated 2026-12-05 20:53 by database/Generate-FullDatabaseScript.ps1. Do not edit by hand.
 
    USE IT FOR
      * A brand-new database: creates every table, index and key in one go (instead of running 001-0NN one by one).
@@ -7530,6 +7530,23 @@ IF NOT EXISTS (
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
     VALUES (N'20261129151140_AttendanceRegularization', N'9.0.10');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261205152238_EmployeeEsiChoice'
+)
+BEGIN
+    ALTER TABLE [EmployeeSalaries] ADD [EsiApplicable] bit NOT NULL DEFAULT CAST(1 AS bit);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261205152238_EmployeeEsiChoice'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261205152238_EmployeeEsiChoice', N'9.0.10');
 END;
 
 COMMIT;

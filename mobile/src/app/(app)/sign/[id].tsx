@@ -64,13 +64,13 @@ export default function SignLetter() {
             <>
               <SectionTitle>Accept electronically</SectionTitle>
               <Card>
-                <Field label="Type your full name" value={name} onChangeText={setName} autoCapitalize="words" maxLength={150} placeholder={s.employeeName} />
+                <Field required label="Type your full name" value={name} onChangeText={setName} autoCapitalize="words" maxLength={150} placeholder={s.employeeName} />
                 <Pressable onPress={() => setAgree((a) => !a)} accessibilityRole="checkbox" accessibilityState={{ checked: agree }} style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.lg }}>
                   <Ionicons name={agree ? 'checkbox' : 'square-outline'} size={24} color={agree ? colors.accent : colors.textMuted} />
                   <T style={{ flex: 1 }}>I have read this letter and agree to it. My typed name is my electronic signature.</T>
                 </Pressable>
                 {s.codeSent ? (
-                  <Field label="6-digit code" value={otp} onChangeText={(t) => setOtp(t.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" maxLength={6}
+                  <Field required label="6-digit code" value={otp} onChangeText={(t) => setOtp(t.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" maxLength={6}
                     textContentType="oneTimeCode" autoComplete="one-time-code" hint={`Sent to ${s.maskedEmail ?? 'your email'}. Valid for 10 minutes.`} />
                 ) : null}
                 <View style={{ gap: spacing.sm }}>

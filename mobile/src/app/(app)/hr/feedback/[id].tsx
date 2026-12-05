@@ -37,7 +37,7 @@ export default function FeedbackThreadScreen() {
           ))}
           {t.status !== 'Closed' ? (
             <>
-              <Field label="Reply" value={body} onChangeText={setBody} multiline numberOfLines={4} maxLength={4000} style={{ minHeight: 100, textAlignVertical: 'top' }} />
+              <Field required label="Reply" value={body} onChangeText={setBody} multiline numberOfLines={4} maxLength={4000} style={{ minHeight: 100, textAlignVertical: 'top' }} />
               <Button title="Send reply" icon="send" full loading={reply.isPending && !reply.variables?.close} disabled={!body.trim()} onPress={() => send(false)} />
               <Button title={body.trim() ? 'Send and close' : 'Close conversation'} kind="ghost" full onPress={() => send(true)} />
             </>

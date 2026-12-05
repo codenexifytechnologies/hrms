@@ -76,8 +76,8 @@ export default function HrExpenseClaim() {
         </Sheet>
       ) : sheet === 'paid' ? (
         <Sheet title="Record the payment" onClose={() => setSheet(null)}>
-          <DateField label="Paid on" value={paidOn} onChange={setPaidOn} />
-          <Field label="Payment reference (UTR / cheque no.)" value={reference} onChangeText={setReference} maxLength={100} autoCapitalize="characters" />
+          <DateField required label="Paid on" value={paidOn} onChange={setPaidOn} />
+          <Field required label="Payment reference (UTR / cheque no.)" value={reference} onChangeText={setReference} maxLength={100} autoCapitalize="characters" />
           <Button title="Mark as paid" full loading={paid.isPending} disabled={!reference.trim()} onPress={async () => {
             if (await run(() => paid.mutateAsync({ id: Number(id), paidOn, reference: reference.trim() }), 'Marked as paid.') !== undefined) setSheet(null);
           }} />

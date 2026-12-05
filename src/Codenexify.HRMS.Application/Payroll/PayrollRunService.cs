@@ -1,4 +1,4 @@
-using Codenexify.HRMS.Application.Abstractions;
+﻿using Codenexify.HRMS.Application.Abstractions;
 using Codenexify.HRMS.Application.Catalog;
 using Codenexify.HRMS.Application.Common;
 using Codenexify.HRMS.Application.CoreHr;
@@ -223,7 +223,7 @@ public sealed class PayrollRunService(
             var result = PayrollEngine.Calculate(new PayInput
             {
                 Month = run.Month, DaysInMonth = daysInMonth, PaidDays = paidDays, AnnualGross = salary.AnnualGross, Components = defs, Rates = rates,
-                PfApplicable = salary.PfApplicable, PfEnabled = statutoryOn && settings.PfEnabled, PfRestrictToCeiling = settings.PfRestrictToCeiling,
+                PfApplicable = salary.PfApplicable, EsiApplicable = salary.EsiApplicable, PfEnabled = statutoryOn && settings.PfEnabled, PfRestrictToCeiling = settings.PfRestrictToCeiling,
                 EsiEnabled = statutoryOn && settings.EsiEnabled, PtEnabled = statutoryOn && settings.PtEnabled, LwfEnabled = statutoryOn && settings.LwfEnabled,
                 PtSlabs = state is null ? [] : ptCache[state], Lwf = state is null ? null : lwfCache[state], Gender = e.Gender,
                 OvertimePay = otPay, LeaveEncashmentPay = encashPay, LoanDeductions = loanLines,

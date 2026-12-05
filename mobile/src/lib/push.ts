@@ -21,29 +21,28 @@ if (native) {
 }
 
 /**
- * Android notification channels, one per kind of event, each with the app's own sound and vibration rhythm, so HRMS alerts
- * are recognisable without looking and people can tune each kind in system settings. The ids match the server's
- * PushStyle (Application/Engagement/PushNotifications.cs). A channel's sound can't change after creation, so a new sound
- * needs new channel ids.
+ * Android notification channels, one per kind of event, so people can tune each kind in system settings. They play the
+ * phone's own notification sound and vibration (whatever the user chose in Settings, and silent in silent/vibrate mode),
+ * not a sound of the app's. The ids match the server's PushStyle (Application/Engagement/PushNotifications.cs). A
+ * channel's sound can't change after creation, so these are new ids: the old "cnx-*" channels played the app's chime.
  */
-const channels: { id: string; name: string; description: string; sound: string; vibration: number[]; importance: AndroidImportance }[] = [
-  { id: 'cnx-action', name: 'Needs your action', description: 'Requests waiting for your approval, letters to sign, tasks', sound: 'cnx_action.wav', vibration: [0, 90, 70, 90, 70, 260], importance: AndroidImportance.MAX },
-  { id: 'cnx-money', name: 'Pay & money', description: 'Payslips, expense claims, salary and benefits', sound: 'cnx_chime.wav', vibration: [0, 60, 60, 60, 60, 60], importance: AndroidImportance.HIGH },
-  { id: 'cnx-attendance', name: 'Attendance & leave', description: 'Leave, overtime, attendance corrections and travel', sound: 'cnx_chime.wav', vibration: [0, 180, 90, 180], importance: AndroidImportance.HIGH },
-  { id: 'cnx-people', name: 'Team & recognition', description: 'Shout-outs, feedback, goals, reviews and the social wall', sound: 'cnx_chime.wav', vibration: [0, 40, 40, 40, 40, 120], importance: AndroidImportance.HIGH },
-  { id: 'cnx-general', name: 'Other updates', description: 'Everything else from HRMS', sound: 'cnx_chime.wav', vibration: [0, 120], importance: AndroidImportance.DEFAULT },
+const channels: { id: string; name: string; description: string; importance: AndroidImportance }[] = [
+  { id: 'hrms-action', name: 'Needs your action', description: 'Requests waiting for your approval, letters to sign, tasks', importance: AndroidImportance.HIGH },
+  { id: 'hrms-money', name: 'Pay & money', description: 'Payslips, expense claims, salary and benefits', importance: AndroidImportance.DEFAULT },
+  { id: 'hrms-attendance', name: 'Attendance & leave', description: 'Leave, overtime, attendance corrections and travel', importance: AndroidImportance.DEFAULT },
+  { id: 'hrms-people', name: 'Team & recognition', description: 'Shout-outs, feedback, goals, reviews and the social wall', importance: AndroidImportance.DEFAULT },
+  { id: 'hrms-general', name: 'Other updates', description: 'Everything else from HRMS', importance: AndroidImportance.DEFAULT },
 ];
+const oldChannels = ['default', 'cnx-action', 'cnx-money', 'cnx-attendance', 'cnx-people', 'cnx-general'];
 
 async function createChannels() {
   for (const c of channels) {
     await Notifications.setNotificationChannelAsync(c.id, {
-      name: c.name, description: c.description, importance: c.importance, sound: c.sound, vibrationPattern: c.vibration,
-      lightColor: '#F5B841', enableLights: true, enableVibrate: true, showBadge: true,
+      name: c.name, description: c.description, importance: c.importance, sound: 'default', enableVibrate: true, showBadge: true,
     });
   }
-  await Notifications.deleteNotificationChannelAsync('default').catch(() => undefined); // the first build's generic channel
+  for (const id of oldChannels) await Notifications.deleteNotificationChannelAsync(id).catch(() => undefined);
 }
-
 /**
  * The token last sent to the server in this run of the app. On Android, getDevicePushTokenAsync() also fires the
  * push-token listener; with the listener calling register() again, the app sent the token in an endless loop,

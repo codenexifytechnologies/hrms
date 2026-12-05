@@ -212,29 +212,29 @@ public sealed class ExpenseService(IAppDbContext db, ICurrentContext context, IC
             if (cat.MaxPerItem is { } max && it.Amount > max) return Result<int>.Fail($"Expense {n}: {cat.Name} is limited to ₹{max:N0} per expense.");
             receipts.TryGetValue(idx, out var file);
             if (file is null && cat.ReceiptRequired) return Result<int>.Fail($"Expense {n}: attach the receipt ({cat.Name} needs one).");
-            string? ext = null;
-            if (file is not null)
-            {
-                ext = Path.GetExtension(file.FileName);
-                if (!Receipts.ContainsKey(ext)) return Result<int>.Fail($"Expense {n}: receipts must be PDF, PNG or JPG.");
-                if (file.Length is <= 0 or > MaxReceiptBytes) return Result<int>.Fail($"Expense {n}: receipts can be at most 5 MB.");
-            }
-            items.Add((new ExpenseItem { CategoryId = cat.Id, Date = date, Description = it.Description!.Trim(), Amount = Math.Round(it.Amount!.Value, 2) }, file, ext));
+            if (file is not null && file.Length is <= 0 or > MaxReceiptBytes) return Result<int>.Fail($"Expense {n}: receipts can be at most 5 MB.");
+            items.Add((new ExpenseItem { CategoryId = cat.Id, Date = date, Description = it.Description!.Trim(), Amount = Math.Round(it.Amount!.Value, 2) }, file, null));
         }
 
         var saved = new List<string>();
         try
         {
-            foreach (var (item, file, ext) in items.Where(x => x.File is not null))
+            foreach (var (item, file, _) in items.Where(x => x.File is not null))
             {
                 using var buffer = new MemoryStream();
                 await file!.Content.CopyToAsync(buffer, ct);
-                var sig = Receipts[ext!].Sig;
-                if (buffer.Length < sig.Length || !buffer.GetBuffer().AsSpan(0, sig.Length).SequenceEqual(sig)) throw new InvalidDataException(file.FileName);
+                // The type comes from the file's content, not its name: phone galleries hand over photos re-encoded as JPEG
+                // that keep their original name (.heic, .webp, or none), which a name check refused.
+                var head = buffer.GetBuffer()[..(int)Math.Min(buffer.Length, 8)];
+                var ext = Receipts.FirstOrDefault(r => head.AsSpan().StartsWith(r.Value.Sig)).Key
+                    ?? throw new InvalidDataException(file.FileName);
                 buffer.Position = 0;
-                item.ReceiptKey = await storage.SaveAsync(OrgId, buffer, ext!.ToLowerInvariant(), ct);
+                item.ReceiptKey = await storage.SaveAsync(OrgId, buffer, ext, ct);
                 saved.Add(item.ReceiptKey);
-                item.ReceiptFileName = Path.GetFileName(file.FileName) is { Length: > 200 } long_ ? long_[^200..] : Path.GetFileName(file.FileName);
+                var name = Path.GetFileNameWithoutExtension(Path.GetFileName(file.FileName));
+                if (string.IsNullOrWhiteSpace(name)) name = "receipt";
+                if (name.Length > 190) name = name[^190..];
+                item.ReceiptFileName = name + ext;
                 item.ReceiptContentType = Receipts[ext].Type;
             }
             var manager = await db.ApproverForAsync(employeeId, ct);
@@ -254,7 +254,13 @@ public sealed class ExpenseService(IAppDbContext db, ICurrentContext context, IC
         catch (InvalidDataException bad)
         {
             foreach (var key in saved) await storage.DeleteAsync(key, ct);
-            return Result<int>.Fail($"The receipt “{bad.Message}” does not match its file type.");
+            return Result<int>.Fail($"The receipt “{bad.Message}” isn’t a photo (JPG or PNG) or a PDF.");
+        }
+        catch (Exception io) when (io is IOException or UnauthorizedAccessException)
+        {
+            // The server couldn't write the file (e.g. the uploads folder isn't writable on the host): say so instead of a bare 500.
+            foreach (var key in saved) await storage.DeleteAsync(key, ct);
+            return Result<int>.Fail("The receipt couldn’t be saved on the server right now. Please try again, or ask HR to check file storage.");
         }
         catch
         {

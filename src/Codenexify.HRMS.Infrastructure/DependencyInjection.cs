@@ -33,6 +33,7 @@ public static class DependencyInjection
         services.AddScoped<IAuditWriter, AuditWriter>();
         services.AddSingleton<IFileStorage, LocalFileStorage>();
         services.AddSingleton<IExcelExporter, ClosedXmlExporter>();
+        services.AddSingleton<ISpreadsheetTemplates, ClosedXmlTemplates>();
         services.AddSingleton<Application.Documents.IPdfRenderer, MigraDocPdfRenderer>();
         services.AddScoped<IPlatformDashboardService, PlatformDashboardService>();
         services.AddScoped<Application.Support.IDataResetService, DataResetService>();
@@ -60,6 +61,8 @@ public static class DependencyInjection
             services.AddHostedService<PushNotificationJob>();
             services.AddHostedService<SubscriptionLifecycleJob>();
             services.AddHostedService<TimeAttendanceJob>();
+            services.AddHttpClient(KeepAliveJob.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(30));
+            services.AddHostedService<KeepAliveJob>();
         }
         return services;
     }

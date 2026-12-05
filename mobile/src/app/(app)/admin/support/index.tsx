@@ -63,10 +63,10 @@ export default function Support() {
       />
       {open ? (
         <Sheet title="New support ticket" onClose={() => setOpen(false)}>
-          <Field label="Subject" value={form.subject} onChangeText={(subject) => setForm({ ...form, subject })} maxLength={200} placeholder="What’s the problem?" />
+          <Field required label="Subject" value={form.subject} onChangeText={(subject) => setForm({ ...form, subject })} maxLength={200} placeholder="What’s the problem?" />
           <SelectField label="Category" options={categories} value={form.category} onChange={(category) => setForm({ ...form, category })} />
           <SelectField label="Priority" options={priorities} value={form.priority} onChange={(priority) => setForm({ ...form, priority })} />
-          <Field label="Describe the problem" value={form.body} onChangeText={(body) => setForm({ ...form, body })} multiline numberOfLines={6} maxLength={4000}
+          <Field required label="Describe the problem" value={form.body} onChangeText={(body) => setForm({ ...form, body })} multiline numberOfLines={6} maxLength={4000}
             hint="At least 10 characters" style={{ minHeight: 120, textAlignVertical: 'top' }} />
           <Button title="Raise ticket" full disabled={!valid} loading={raise.isPending} onPress={async () => {
             const r = await run(() => raise.mutateAsync({ ...form, subject: form.subject.trim(), body: form.body.trim() }), 'Ticket raised. Our support team will reply here.');

@@ -72,13 +72,13 @@ public sealed class FcmPushSender : IPushSender
                     token = message.Token,
                     notification = new { title = Clip(message.Title, 200), body = Clip(message.Body, 1000) },
                     data = message.Data,
-                    // The channel (created by the app) carries the HRMS sound and vibration; amber accent; high priority wakes the phone.
+                    // The channel (created by the app) plays the phone's default sound and vibration; amber accent; high priority wakes the phone.
                     android = new
                     {
                         priority = "high",
                         notification = new { channel_id = message.Channel, sound = message.Sound, color = "#F5B841", notification_count = message.Badge }
                     },
-                    apns = new { payload = new { aps = new { sound = message.Sound + ".wav", badge = message.Badge } } }
+                    apns = new { payload = new { aps = new { sound = message.Sound, badge = message.Badge } } }
                 }
             });
             using var response = await http.SendAsync(request, ct);

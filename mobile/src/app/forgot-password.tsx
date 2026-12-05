@@ -80,10 +80,10 @@ export default function ForgotPassword() {
     </Animated.View>
   ) : (
     <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-      <Field label="Company code" value={company} onChangeText={setCompany} autoCapitalize="none" autoCorrect={false} placeholder="e.g. acme"
+      <Field required label="Company code" value={company} onChangeText={setCompany} autoCapitalize="none" autoCorrect={false} placeholder="e.g. acme"
         textContentType="organizationName" returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => emailRef.current?.focus()}
         onFocus={reveal} error={companyError} />
-      <Field label="Work email" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address"
+      <Field required label="Work email" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address"
         placeholder="you@company.com" textContentType="emailAddress" autoComplete="email" returnKeyType="send" onSubmitEditing={submit}
         inputRef={emailRef} onFocus={reveal} onBlur={() => email.length > 0 && setTouched(true)} error={emailError} />
       {error ? (

@@ -56,7 +56,7 @@ export function RegularizeSheet({ day, onClose }: { day: AttendanceMonthDay; onC
         <TimeField label="In time" value={inTime} onChange={setIn} placeholder="--:--" />
         <TimeField label="Out time" value={outTime} onChange={setOut} placeholder="--:--" />
       </Row>
-      <Field label="What happened?" value={reason} onChangeText={setReason} multiline numberOfLines={3} maxLength={500}
+      <Field required label="What happened?" value={reason} onChangeText={setReason} multiline numberOfLines={3} maxLength={500}
         placeholder="e.g. Forgot to clock out, phone battery died" style={{ minHeight: 84, textAlignVertical: 'top' }} />
       {error ? (
         <View style={{ flexDirection: 'row', gap: spacing.sm, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.dangerSoft, marginBottom: spacing.md }} accessibilityLiveRegion="assertive">

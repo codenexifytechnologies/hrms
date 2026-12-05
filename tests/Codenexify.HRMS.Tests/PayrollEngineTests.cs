@@ -77,6 +77,18 @@ public sealed class PayrollEngineTests
     }
 
     [Fact]
+    public void Esic_is_skipped_for_an_employee_marked_not_applicable_even_below_the_wage_limit()
+    {
+        var on = PayrollEngine.Calculate(new PayInput { Month = 6, DaysInMonth = 30, PaidDays = 30, AnnualGross = 216000, Components = Standard, Rates = Rates, PtEnabled = false, LwfEnabled = false });
+        Assert.True(Line(on, "ESI") > 0);
+        var off = PayrollEngine.Calculate(new PayInput { Month = 6, DaysInMonth = 30, PaidDays = 30, AnnualGross = 216000, Components = Standard, Rates = Rates, EsiApplicable = false, PtEnabled = false, LwfEnabled = false });
+        Assert.Equal(0, Line(off, "ESI"));
+        Assert.Equal(0, Line(off, "ESI-ER"));
+        Assert.Equal(0, off.EsiWages);
+        Assert.Equal(on.NetPay + Line(on, "ESI"), off.NetPay);
+    }
+
+    [Fact]
     public void Lop_prorates_earnings_and_esi_applies_below_the_wage_limit()
     {
         var r = PayrollEngine.Calculate(new PayInput { Month = 6, DaysInMonth = 30, PaidDays = 25, AnnualGross = 216000, Components = Standard, Rates = Rates, PtEnabled = false, LwfEnabled = false });

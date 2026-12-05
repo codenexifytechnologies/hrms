@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, Switch, View } from 'react-native';
 import { DateField } from '@/components/DateField';
 import { useFeedback } from '@/components/Feedback';
-import { Button, Card, Field, LoadingCards, Row, Screen, Segmented, T } from '@/components/ui';
+import { Button, Card, Field, FieldLabel, LoadingCards, Row, Screen, Segmented, T } from '@/components/ui';
 import { api } from '@/lib/api';
 import { days as daysText, todayIso } from '@/lib/format';
 import { useApplyLeave, useBalances, useLeaveTypes } from '@/lib/queries';
@@ -61,7 +61,7 @@ export default function ApplyLeave() {
   return (
     <Screen>
       <View style={{ width: '100%', maxWidth: 640, alignSelf: 'center' }}>
-        <T v="caption" muted>LEAVE TYPE</T>
+        <FieldLabel label="Leave type" required />
         <Row wrap gap={spacing.sm} style={{ marginTop: spacing.xs, marginBottom: spacing.lg }}>
           {(types.data ?? []).map((t) => {
             const on = t.id === typeId;
@@ -82,8 +82,8 @@ export default function ApplyLeave() {
             <Switch value={halfDay} onValueChange={setHalfDay} trackColor={{ true: colors.accent }} accessibilityLabel="Half day" />
           </Row>
           <View style={{ flexDirection: sizeClass === 'compact' ? 'column' : 'row', gap: sizeClass === 'compact' ? 0 : spacing.md }}>
-            <DateField label={halfDay ? 'Date' : 'From'} value={from} onChange={setFrom} />
-            {!halfDay ? <DateField label="To" value={to} onChange={setTo} min={from} /> : null}
+            <DateField required label={halfDay ? 'Date' : 'From'} value={from} onChange={setFrom} />
+            {!halfDay ? <DateField required label="To" value={to} onChange={setTo} min={from} /> : null}
           </View>
           {halfDay ? (
             <Segmented value={session} onChange={setSession} options={[{ value: 'FirstHalf', label: 'Morning' }, { value: 'SecondHalf', label: 'Afternoon' }]} />
@@ -95,7 +95,7 @@ export default function ApplyLeave() {
         </Card>
 
         <View style={{ marginTop: spacing.lg }}>
-          <Field label="Reason" value={reason} onChangeText={setReason} multiline numberOfLines={3} maxLength={500}
+          <Field required label="Reason" value={reason} onChangeText={setReason} multiline numberOfLines={3} maxLength={500}
             placeholder="e.g. Family function in Pune" style={{ minHeight: 80, textAlignVertical: 'top' }} hint={`${reason.length}/500`} />
         </View>
         {error ? <T v="small" color={colors.danger} style={{ marginBottom: spacing.md }}>{error}</T> : null}

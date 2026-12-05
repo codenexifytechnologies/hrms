@@ -35,11 +35,11 @@ function GiveSheet({ hub, answer, onClose }: { hub: FeedbackHub; answer: Feedbac
   return (
     <Sheet title={answer ? `Feedback for ${answer.requestedByName}` : 'Give feedback'} onClose={onClose}>
       {answer ? <Card style={{ marginBottom: spacing.md }}><T v="caption" muted>THEY ASKED{answer.aboutId !== answer.requestedById ? ` ABOUT ${answer.aboutName.toUpperCase()}` : ''}</T><T>{answer.question}</T></Card>
-        : <SelectField label="About" value={about} onChange={setAbout} options={people.map((p) => ({ value: p.id, label: p.name }))} placeholder="Choose a colleague" />}
+        : <SelectField required label="About" value={about} onChange={setAbout} options={people.map((p) => ({ value: p.id, label: p.name }))} placeholder="Choose a colleague" />}
       <Segmented value={tone} onChange={setTone} options={[{ value: 'Appreciation', label: 'Appreciation' }, { value: 'Suggestion', label: 'Suggestion' }]} />
       <View style={{ height: spacing.md }} />
       <Chips label="Who can read it" options={visibilities} value={visibility} onChange={setVisibility} />
-      <Field label="Feedback" value={body} onChangeText={setBody} multiline numberOfLines={5} maxLength={2000} style={{ minHeight: 120, textAlignVertical: 'top' }}
+      <Field required label="Feedback" value={body} onChangeText={setBody} multiline numberOfLines={5} maxLength={2000} style={{ minHeight: 120, textAlignVertical: 'top' }}
         hint={`${body.length}/2000 · at least 10 characters`} placeholder="What did they do, and what was the effect?" />
       <Button title="Send" icon="send" full size="lg" loading={give.isPending} disabled={!about || body.trim().length < 10} onPress={send} />
       <Button title="Cancel" kind="ghost" full onPress={onClose} />
@@ -64,10 +64,10 @@ function RequestSheet({ hub, onClose }: { hub: FeedbackHub; onClose: () => void 
         <SelectField label="Feedback about" value={about} onChange={setAbout}
           options={[{ value: hub.me, label: 'Me' }, ...hub.team.map((t) => ({ value: t.id, label: t.name, hint: 'Your team' }))]} />
       ) : null}
-      <SelectField label="Ask" multi value={recipients} placeholder="Choose people"
+      <SelectField required label="Ask" multi value={recipients} placeholder="Choose people"
         onChange={(id) => setRecipients((r) => (r.includes(id) ? r.filter((x) => x !== id) : [...r, id]))}
         options={people.filter((p) => p.id !== about).map((p) => ({ value: p.id, label: p.name }))} />
-      <Field label="Question" value={question} onChangeText={setQuestion} multiline numberOfLines={3} maxLength={500} style={{ minHeight: 70, textAlignVertical: 'top' }} />
+      <Field required label="Question" value={question} onChangeText={setQuestion} multiline numberOfLines={3} maxLength={500} style={{ minHeight: 70, textAlignVertical: 'top' }} />
       <Button title={`Send to ${recipients.length || '…'}`} icon="send" full size="lg" loading={ask.isPending} disabled={!recipients.length || question.trim().length < 5} onPress={send} />
       <Button title="Cancel" kind="ghost" full onPress={onClose} />
     </Sheet>

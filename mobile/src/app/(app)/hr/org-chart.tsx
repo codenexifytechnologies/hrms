@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { createContext, useContext, useMemo, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
-import { Avatar, Empty, ErrorView, LoadingCards, Row, Screen, T } from '@/components/ui';
+import { Avatar, Empty, ErrorView, LoadingCards, Row, Screen, T, noAutofill } from '@/components/ui';
 import type { OrgNode } from '@/lib/hrTypes';
 import { useOrgChart } from '@/lib/hrQueries';
 import { radius, spacing } from '@/theme/theme';
@@ -228,7 +228,7 @@ export default function OrgChart() {
             <Row gap={spacing.sm} style={{ marginTop: spacing.md }}>
               <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing.md, height: 44, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}>
                 <Ionicons name="search" size={16} color={colors.textMuted} />
-                <TextInput value={search} onChangeText={setSearch} placeholder="Find a name, role or team" placeholderTextColor={colors.textMuted}
+                <TextInput {...noAutofill} value={search} onChangeText={setSearch} placeholder="Find a name, role or team" placeholderTextColor={colors.textMuted}
                   style={{ flex: 1, color: colors.text, fontSize: 15 }} accessibilityLabel="Search the org chart" autoCorrect={false} />
                 {search ? <Pressable onPress={() => setSearch('')} hitSlop={10} accessibilityLabel="Clear search"><Ionicons name="close-circle" size={18} color={colors.textMuted} /></Pressable> : null}
               </View>

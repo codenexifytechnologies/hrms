@@ -1,4 +1,4 @@
-using Codenexify.HRMS.Domain.Common;
+﻿using Codenexify.HRMS.Domain.Common;
 using Codenexify.HRMS.Domain.CoreHr;
 
 namespace Codenexify.HRMS.Domain.Payroll;
@@ -175,6 +175,8 @@ public class EmployeeSalary : TenantEntity
     public decimal AnnualGross { get; set; }
     public DateOnly EffectiveFrom { get; set; }
     public bool PfApplicable { get; set; } = true;
+    /// <summary>ESIC deducted when the company has ESI on and the gross is within the wage limit; off for employees covered elsewhere or exempt.</summary>
+    public bool EsiApplicable { get; set; } = true;
     public string? Remarks { get; set; }
 }
 

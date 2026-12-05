@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Codenexify.HRMS.Application.Documents;
 using MigraDoc.DocumentObjectModel;
 using MigraDoc.DocumentObjectModel.Tables;
@@ -240,56 +240,306 @@ public sealed class MigraDocPdfRenderer : IPdfRenderer
     {
         var doc = NewDocument($"Payslip {p.Period}");
         var s = doc.LastSection!;
-        Head(s, p.Head, "PAYSLIP", [p.Period, p.IsDraft ? "DRAFT — not final" : ""]);
+        Wide(s);
+        var brand = Brand(p.Head.BrandColor);
+        Band(s, p.Head, "PAYSLIP", $"for {p.Period}", p.IsDraft ? "DRAFT · NOT FINAL" : null);
 
-        var info = s.AddTable();
-        info.Format.Font.Size = 9;
-        info.AddColumn(Unit.FromCentimeter(3.3)); info.AddColumn(Unit.FromCentimeter(5));
-        info.AddColumn(Unit.FromCentimeter(3.3)); info.AddColumn(Unit.FromCentimeter(5));
-        for (var i = 0; i < p.Details.Count; i += 2)
+        // Employee details: label over value, three to a row, on a soft tinted card.
+        DetailCard(s, p.Details, brand, 3);
+        Gap(s, 10);
+
+        Tiles(s, brand,
+        [
+            ("GROSS EARNINGS", Money.Inr(p.Gross), false),
+            ("TOTAL DEDUCTIONS", Money.Inr(p.TotalDeductions), false),
+            ("NET PAY", Money.Inr(p.NetPay), true),
+        ]);
+        Gap(s, 12);
+
+        // Earnings and deductions side by side.
+        var t = s.AddTable();
+        t.Format.Font.Size = 9;
+        t.TopPadding = t.BottomPadding = Unit.FromPoint(4);
+        t.LeftPadding = t.RightPadding = Unit.FromPoint(6);
+        t.Rows.LeftIndent = Unit.FromPoint(3);
+        foreach (var w in new[] { 5.6, 3.0, 0.4, 5.8, 3.0 }) t.AddColumn(Unit.FromCentimeter(w));
+        var hr = t.AddRow();
+        hr.HeadingFormat = true;
+        hr.Height = Unit.FromPoint(20);
+        hr.VerticalAlignment = VerticalAlignment.Center;
+        foreach (var (c, text, right) in new[] { (0, "EARNINGS", false), (1, "AMOUNT (₹)", true), (3, "DEDUCTIONS", false), (4, "AMOUNT (₹)", true) })
         {
-            var r = info.AddRow();
-            Cell(r, 0, p.Details[i].Label, bold: true); Cell(r, 1, p.Details[i].Value);
-            if (i + 1 < p.Details.Count) { Cell(r, 2, p.Details[i + 1].Label, bold: true); Cell(r, 3, p.Details[i + 1].Value); }
+            hr.Cells[c].Shading.Color = brand;
+            var hp = hr.Cells[c].AddParagraph(text);
+            hp.Format.Font.Bold = true;
+            hp.Format.Font.Size = 8;
+            hp.Format.Font.Color = OnBrand(brand);
+            if (right) hp.Format.Alignment = ParagraphAlignment.Right;
         }
-        s.AddParagraph().Format.SpaceAfter = Unit.FromPoint(8);
-
-        var t = AmountTable(s, 5.2, 2.6, 0.4, 5.6, 2.8);
-        t.Borders.Visible = false;
-        var hr = HeaderRow(t, "Earnings", "Amount", "", "Deductions", "Amount");
-        hr.Cells[1].Format.Alignment = hr.Cells[4].Format.Alignment = ParagraphAlignment.Right;
-        var rows = Math.Max(p.Earnings.Count, p.Deductions.Count);
+        var rows = Math.Max(Math.Max(p.Earnings.Count, p.Deductions.Count), 1);
         for (var i = 0; i < rows; i++)
         {
             var r = t.AddRow();
-            r.Borders.Bottom.Width = 0.3;
-            r.Borders.Bottom.Color = new Color(226, 232, 240);
+            var zebra = i % 2 == 1 ? new Color(248, 250, 252) : Colors.White;
+            foreach (var c in new[] { 0, 1, 3, 4 })
+            {
+                r.Cells[c].Shading.Color = zebra;
+                r.Cells[c].Borders.Bottom.Width = 0.4;
+                r.Cells[c].Borders.Bottom.Color = new Color(226, 232, 240);
+            }
             if (i < p.Earnings.Count) { Cell(r, 0, p.Earnings[i].Name); Cell(r, 1, Money.N(p.Earnings[i].Amount), right: true); }
             if (i < p.Deductions.Count) { Cell(r, 3, p.Deductions[i].Name); Cell(r, 4, Money.N(p.Deductions[i].Amount), right: true); }
         }
         var tot = t.AddRow();
-        tot.Shading.Color = new Color(241, 245, 249);
+        tot.Height = Unit.FromPoint(20);
+        tot.VerticalAlignment = VerticalAlignment.Center;
+        foreach (var c in new[] { 0, 1, 3, 4 })
+        {
+            tot.Cells[c].Shading.Color = Tint(brand, 0.9);
+            tot.Cells[c].Borders.Top.Width = 1;
+            tot.Cells[c].Borders.Top.Color = brand;
+        }
         Cell(tot, 0, "Gross earnings", bold: true); Cell(tot, 1, Money.N(p.Gross), true, true);
         Cell(tot, 3, "Total deductions", bold: true); Cell(tot, 4, Money.N(p.TotalDeductions), true, true);
+        Gap(s, 14);
 
-        var net = s.AddParagraph();
-        net.Format.SpaceBefore = Unit.FromPoint(14);
-        net.Format.Borders.Width = 1;
-        net.Format.Borders.Color = Brand(p.Head.BrandColor);
-        net.Format.Borders.Distance = Unit.FromPoint(6);
-        net.Format.Font.Size = 13;
-        net.AddFormattedText("Net pay:  ", TextFormat.Bold);
-        net.AddFormattedText(Money.Inr(p.NetPay), TextFormat.Bold);
+        // Net pay, with the amount in words.
+        var net = s.AddTable();
+        net.AddColumn(Unit.FromCentimeter(11.3));
+        net.AddColumn(Unit.FromCentimeter(6.5));
+        net.TopPadding = net.BottomPadding = Unit.FromPoint(8);
+        net.LeftPadding = net.RightPadding = Unit.FromPoint(10);
+        net.Rows.LeftIndent = Unit.FromPoint(5);
+        var nr = net.AddRow();
+        nr.VerticalAlignment = VerticalAlignment.Center;
+        nr.Cells[0].Shading.Color = nr.Cells[1].Shading.Color = Tint(brand, 0.9);
+        nr.Cells[0].Borders.Left.Width = 4;
+        nr.Cells[0].Borders.Left.Color = brand;
+        var nl = nr.Cells[0].AddParagraph("NET PAY FOR " + p.Period.ToUpperInvariant());
+        nl.Format.Font.Size = 8; nl.Format.Font.Bold = true; nl.Format.Font.Color = Shade(brand, 0.7);
+        var words = nr.Cells[0].AddParagraph(Money.Words(p.NetPay));
+        words.Format.Font.Size = 8.5; words.Format.Font.Italic = true; words.Format.Font.Color = new Color(51, 65, 85);
+        words.Format.SpaceBefore = Unit.FromPoint(2);
+        var na = nr.Cells[1].AddParagraph(Money.Inr(p.NetPay));
+        na.Format.Alignment = ParagraphAlignment.Right;
+        na.Format.Font.Size = 18; na.Format.Font.Bold = true; na.Format.Font.Color = Shade(brand, 0.7);
 
         if (p.EmployerContributions.Count > 0)
         {
-            var e = s.AddParagraph("Employer contributions (not deducted from pay): " + string.Join(" · ", p.EmployerContributions.Select(c => $"{c.Name} {Money.Inr(c.Amount)}")));
-            e.Format.SpaceBefore = Unit.FromPoint(12);
-            Small(e);
+            Gap(s, 12);
+            SectionTitle(s, "Paid by the company (not part of take-home pay)", brand);
+            var e = s.AddTable();
+            e.Format.Font.Size = 9;
+            e.TopPadding = e.BottomPadding = Unit.FromPoint(3);
+            e.LeftPadding = e.RightPadding = Unit.FromPoint(6);
+            e.Rows.LeftIndent = Unit.FromPoint(3);
+            e.AddColumn(Unit.FromCentimeter(14.8)); e.AddColumn(Unit.FromCentimeter(3));
+            foreach (var c in p.EmployerContributions)
+            {
+                var r = e.AddRow();
+                r.Borders.Bottom.Width = 0.4; r.Borders.Bottom.Color = new Color(226, 232, 240);
+                Cell(r, 0, c.Name); Cell(r, 1, Money.N(c.Amount), right: true);
+            }
         }
-        if (p.ProjectedAnnualTax > 0) Small(s.AddParagraph($"Projected income tax for the year: {Money.Inr(p.ProjectedAnnualTax)}"));
-        Footer(s, "This is a system-generated payslip and does not require a signature.");
+        if (p.ProjectedAnnualTax > 0)
+        {
+            Gap(s, 8);
+            Note(s, $"Projected income tax for the full year: {Money.Inr(p.ProjectedAnnualTax)} (spread across the remaining months' TDS).");
+        }
+        BrandFooter(s, brand, $"{p.Head.Name} · Payslip for {p.Period}", "This is a computer-generated payslip and does not need a signature.");
         return Render(doc);
+    }
+
+    // ------------------------------------------------------------------ branded layout pieces (payslip, Form 16)
+
+    private const double WideWidth = 17.8; // cm of usable width with the wider margins below
+
+    private static void Wide(Section s)
+    {
+        s.PageSetup.TopMargin = Unit.FromCentimeter(1.4);
+        s.PageSetup.LeftMargin = s.PageSetup.RightMargin = Unit.FromCentimeter(1.6);
+        s.PageSetup.BottomMargin = Unit.FromCentimeter(2);
+        s.PageSetup.FooterDistance = Unit.FromCentimeter(0.9);
+    }
+
+    private static Color Tint(Color c, double toWhite) =>
+        new((byte)(c.R + (255 - c.R) * toWhite), (byte)(c.G + (255 - c.G) * toWhite), (byte)(c.B + (255 - c.B) * toWhite));
+
+    private static Color Shade(Color c, double keep) => new((byte)(c.R * keep), (byte)(c.G * keep), (byte)(c.B * keep));
+
+    /// <summary>White on dark brand colours, near-black on light ones.</summary>
+    private static Color OnBrand(Color c) => 0.299 * c.R + 0.587 * c.G + 0.114 * c.B > 170 ? new Color(15, 23, 42) : Colors.White;
+
+    private static void Gap(Section s, double points)
+    {
+        var p = s.AddParagraph();
+        p.Format.SpaceAfter = 0;
+        p.Format.LineSpacingRule = LineSpacingRule.Exactly;
+        p.Format.LineSpacing = Unit.FromPoint(points);
+    }
+
+    /// <summary>A full-width colour band: company on the left, document title on the right, with a darker strip under it.</summary>
+    private static void Band(Section s, Letterhead h, string title, string subtitle, string? badge)
+    {
+        var brand = Brand(h.BrandColor);
+        var fore = OnBrand(brand);
+        var soft = fore == Colors.White ? Tint(brand, 0.75) : new Color(51, 65, 85);
+        var t = s.AddTable();
+        t.AddColumn(Unit.FromCentimeter(11.3));
+        t.AddColumn(Unit.FromCentimeter(6.5));
+        t.TopPadding = t.BottomPadding = Unit.FromPoint(12);
+        t.LeftPadding = t.RightPadding = Unit.FromPoint(14);
+        t.Rows.LeftIndent = Unit.FromPoint(7);
+        var r = t.AddRow();
+        r.VerticalAlignment = VerticalAlignment.Center;
+        r.Cells[0].Shading.Color = r.Cells[1].Shading.Color = brand;
+        var name = r.Cells[0].AddParagraph(h.Name);
+        name.Format.Font.Size = 16; name.Format.Font.Bold = true; name.Format.Font.Color = fore;
+        foreach (var line in new[] { h.AddressLines, h.ContactLine }.Where(x => !string.IsNullOrWhiteSpace(x)))
+        {
+            var a = r.Cells[0].AddParagraph(line!);
+            a.Format.Font.Size = 8; a.Format.Font.Color = soft; a.Format.SpaceBefore = Unit.FromPoint(2);
+        }
+        var right = r.Cells[1];
+        right.Format.Alignment = ParagraphAlignment.Right;
+        var tp = right.AddParagraph(title);
+        tp.Format.Font.Size = title.Length > 10 ? 14 : 17; tp.Format.Font.Bold = true; tp.Format.Font.Color = fore;
+        tp.Format.SpaceAfter = Unit.FromPoint(2);
+        foreach (var line in subtitle.Split('\n'))
+        {
+            var sp = right.AddParagraph(line);
+            sp.Format.Font.Size = 9; sp.Format.Font.Color = soft;
+        }
+        if (badge is not null)
+        {
+            var b = right.AddParagraph();
+            b.Format.SpaceBefore = Unit.FromPoint(4);
+            var bt = b.AddFormattedText("● " + badge);
+            bt.Font.Size = 8; bt.Font.Bold = true;
+            bt.Font.Color = fore == Colors.White ? new Color(253, 230, 138) : new Color(154, 52, 18);
+        }
+        var strip = t.AddRow();
+        strip.Height = Unit.FromPoint(4);
+        strip.HeightRule = RowHeightRule.Exactly;
+        strip.TopPadding = strip.BottomPadding = 0;
+        strip.Cells[0].Shading.Color = Shade(brand, 0.65);
+        strip.Cells[1].Shading.Color = new Color(245, 184, 65); // a warm accent at the right end
+        Gap(s, 12);
+    }
+
+    /// <summary>Label-over-value pairs on a tinted card, <paramref name="perRow"/> to a row.</summary>
+    private static void DetailCard(Section s, IReadOnlyList<(string Label, string Value)> pairs, Color brand, int perRow)
+    {
+        var t = s.AddTable();
+        var w = WideWidth / perRow;
+        for (var i = 0; i < perRow; i++) t.AddColumn(Unit.FromCentimeter(w));
+        t.TopPadding = Unit.FromPoint(5); t.BottomPadding = Unit.FromPoint(5);
+        t.LeftPadding = t.RightPadding = Unit.FromPoint(10);
+        t.Rows.LeftIndent = Unit.FromPoint(5);
+        t.Borders.Width = 0.6;
+        t.Borders.Color = Tint(brand, 0.8);
+        t.Borders.Left.Visible = t.Borders.Right.Visible = false;
+        for (var i = 0; i < pairs.Count; i += perRow)
+        {
+            var r = t.AddRow();
+            for (var c = 0; c < perRow; c++)
+            {
+                var cell = r.Cells[c];
+                cell.Shading.Color = Tint(brand, 0.95);
+                cell.Borders.Left.Visible = cell.Borders.Right.Visible = false;
+                if (i + c >= pairs.Count) continue;
+                var l = cell.AddParagraph(pairs[i + c].Label.ToUpperInvariant());
+                l.Format.Font.Size = 6.8; l.Format.Font.Color = new Color(100, 116, 139); l.Format.SpaceAfter = Unit.FromPoint(1);
+                var v = cell.AddParagraph(string.IsNullOrWhiteSpace(pairs[i + c].Value) ? "—" : pairs[i + c].Value);
+                v.Format.Font.Size = 9.5; v.Format.Font.Bold = true; v.Format.Font.Color = new Color(15, 23, 42);
+            }
+        }
+    }
+
+    /// <summary>A row of figure tiles; the highlighted one is filled with the brand colour.</summary>
+    private static void Tiles(Section s, Color brand, IReadOnlyList<(string Label, string Value, bool Highlight)> tiles)
+    {
+        const double gap = 0.35;
+        var t = s.AddTable();
+        var w = (WideWidth - gap * (tiles.Count - 1)) / tiles.Count;
+        for (var i = 0; i < tiles.Count; i++)
+        {
+            if (i > 0) t.AddColumn(Unit.FromCentimeter(gap));
+            t.AddColumn(Unit.FromCentimeter(w));
+        }
+        t.TopPadding = t.BottomPadding = Unit.FromPoint(8);
+        t.LeftPadding = t.RightPadding = Unit.FromPoint(10);
+        t.Rows.LeftIndent = Unit.FromPoint(5);
+        var r = t.AddRow();
+        for (var i = 0; i < tiles.Count; i++)
+        {
+            var cell = r.Cells[i * 2];
+            var (label, value, hi) = tiles[i];
+            cell.Shading.Color = hi ? brand : Colors.White;
+            cell.Borders.Width = 0.6;
+            cell.Borders.Color = hi ? brand : Tint(brand, 0.75);
+            cell.Borders.Top.Width = 2.5;
+            cell.Borders.Top.Color = hi ? Shade(brand, 0.65) : brand;
+            var fore = hi ? OnBrand(brand) : new Color(15, 23, 42);
+            var l = cell.AddParagraph(label);
+            l.Format.Font.Size = 7; l.Format.Font.Bold = true;
+            l.Format.Font.Color = hi ? (fore == Colors.White ? Tint(brand, 0.75) : new Color(51, 65, 85)) : new Color(100, 116, 139);
+            var v = cell.AddParagraph(value);
+            v.Format.Font.Size = 14; v.Format.Font.Bold = true; v.Format.Font.Color = fore; v.Format.SpaceBefore = Unit.FromPoint(3);
+        }
+    }
+
+    private static void BrandHeader(Table t, Color brand, params (string Text, bool Right)[] cols)
+    {
+        var r = t.AddRow();
+        r.HeadingFormat = true;
+        r.Height = Unit.FromPoint(19);
+        r.VerticalAlignment = VerticalAlignment.Center;
+        for (var i = 0; i < cols.Length; i++)
+        {
+            r.Cells[i].Shading.Color = brand;
+            var p = r.Cells[i].AddParagraph(cols[i].Text);
+            p.Format.Font.Size = 8; p.Format.Font.Bold = true; p.Format.Font.Color = OnBrand(brand);
+            if (cols[i].Right) p.Format.Alignment = ParagraphAlignment.Right;
+        }
+    }
+
+    private static void SectionTitle(Section s, string text, Color brand)
+    {
+        var p = s.AddParagraph(text);
+        p.Format.Font.Size = 10.5; p.Format.Font.Bold = true; p.Format.Font.Color = Shade(brand, 0.75);
+        p.Format.Borders.Left.Width = 3;
+        p.Format.Borders.Left.Color = brand;
+        p.Format.Borders.Distance = Unit.FromPoint(5);
+        p.Format.LeftIndent = Unit.FromPoint(5);
+        p.Format.SpaceAfter = Unit.FromPoint(7);
+    }
+
+    private static void Note(Section s, string text)
+    {
+        var p = s.AddParagraph(text);
+        p.Format.Font.Size = 8;
+        p.Format.Font.Color = new Color(71, 85, 105);
+        p.Format.Shading.Color = new Color(248, 250, 252);
+        p.Format.Borders.Width = 0.5;
+        p.Format.Borders.Color = new Color(226, 232, 240);
+        p.Format.Borders.Distance = Unit.FromPoint(6);
+        p.Format.LeftIndent = p.Format.RightIndent = Unit.FromPoint(6);
+    }
+
+    private static void BrandFooter(Section s, Color brand, string left, string centre)
+    {
+        var f = s.Footers.Primary;
+        var p = f.AddParagraph(centre);
+        p.Format.Font.Size = 7.5; p.Format.Font.Color = new Color(100, 116, 139);
+        p.Format.Alignment = ParagraphAlignment.Center;
+        p.Format.Borders.Top.Width = 0.8;
+        p.Format.Borders.Top.Color = Tint(brand, 0.6);
+        p.Format.Borders.Distance = Unit.FromPoint(5);
+        var q = f.AddParagraph(left + "   ·   Page ");
+        q.Format.Font.Size = 7; q.Format.Font.Color = new Color(148, 163, 184);
+        q.Format.Alignment = ParagraphAlignment.Center;
+        q.AddPageField(); q.AddText(" of "); q.AddNumPagesField();
     }
 
     // ------------------------------------------------------------------ invoice
@@ -361,51 +611,128 @@ public sealed class MigraDocPdfRenderer : IPdfRenderer
     {
         var doc = NewDocument($"Form 16 Part B — {f.EmployeeName} — AY {f.AssessmentYear}");
         var s = doc.LastSection!;
-        Head(s, f.Employer, "FORM 16 — PART B", [$"Assessment year {f.AssessmentYear}", $"Financial year {f.FinancialYear}", f.Provisional ? "PROVISIONAL" : ""]);
+        Wide(s);
+        var brand = Brand(f.Employer.BrandColor);
+        Band(s, f.Employer, "FORM 16 · PART B", $"Assessment year {f.AssessmentYear}\nFinancial year {f.FinancialYear}", f.Provisional ? "PROVISIONAL" : null);
+        var cap = s.AddParagraph("Certificate under section 203 of the Income-tax Act, 1961 for tax deducted at source on salary");
+        cap.Format.Font.Size = 8; cap.Format.Font.Italic = true; cap.Format.Font.Color = new Color(100, 116, 139);
+        cap.Format.Alignment = ParagraphAlignment.Center;
+        cap.Format.SpaceAfter = Unit.FromPoint(10);
 
-        var info = s.AddTable();
-        info.Format.Font.Size = 9;
-        info.AddColumn(Unit.FromCentimeter(3.6)); info.AddColumn(Unit.FromCentimeter(4.7));
-        info.AddColumn(Unit.FromCentimeter(3.6)); info.AddColumn(Unit.FromCentimeter(4.7));
-        void Pair(string a, string? av, string b, string? bv)
+        // Employer and employee side by side.
+        var parties = s.AddTable();
+        parties.AddColumn(Unit.FromCentimeter(8.75)); parties.AddColumn(Unit.FromCentimeter(0.3)); parties.AddColumn(Unit.FromCentimeter(8.75));
+        parties.TopPadding = parties.BottomPadding = Unit.FromPoint(8);
+        parties.LeftPadding = parties.RightPadding = Unit.FromPoint(10);
+        parties.Rows.LeftIndent = Unit.FromPoint(5);
+        var pr = parties.AddRow();
+        void Party(Cell cell, string heading, (string Label, string? Value)[] rows)
         {
-            var r = info.AddRow();
-            Cell(r, 0, a, bold: true); Cell(r, 1, av ?? "—"); Cell(r, 2, b, bold: true); Cell(r, 3, bv ?? "—");
+            cell.Shading.Color = Tint(brand, 0.95);
+            cell.Borders.Top.Width = 2.5;
+            cell.Borders.Top.Color = brand;
+            var h = cell.AddParagraph(heading);
+            h.Format.Font.Size = 7.5; h.Format.Font.Bold = true; h.Format.Font.Color = Shade(brand, 0.75); h.Format.SpaceAfter = Unit.FromPoint(5);
+            foreach (var (label, value) in rows)
+            {
+                var p = cell.AddParagraph();
+                p.Format.SpaceAfter = Unit.FromPoint(3);
+                p.Format.TabStops.AddTabStop(Unit.FromCentimeter(2.9));
+                var l = p.AddFormattedText(label);
+                l.Font.Size = 8; l.Font.Color = new Color(100, 116, 139);
+                p.AddTab();
+                var v = p.AddFormattedText(string.IsNullOrWhiteSpace(value) ? "—" : value);
+                v.Font.Size = 9; v.Font.Bold = true; v.Font.Color = new Color(15, 23, 42);
+            }
         }
-        Pair("Employer TAN", f.EmployerTan, "Employer PAN", f.EmployerPan);
-        Pair("Employee", f.EmployeeName, "Employee PAN", f.EmployeePan);
-        Pair("Employee ID", f.EmployeeCode, "Designation", f.Designation);
-        Pair("Period of employment", f.Period, "Tax regime", f.Regime);
-        s.AddParagraph().Format.SpaceAfter = Unit.FromPoint(8);
+        Party(pr.Cells[0], "EMPLOYER (DEDUCTOR)", [("Name", f.Employer.Name), ("PAN", f.EmployerPan), ("TAN", f.EmployerTan)]);
+        Party(pr.Cells[2], "EMPLOYEE (DEDUCTEE)", [("Name", f.EmployeeName), ("Employee ID", f.EmployeeCode), ("PAN", f.EmployeePan), ("Designation", f.Designation)]);
+        Gap(s, 8);
+        DetailCard(s, [("Period of employment", f.Period), ("Tax regime", f.Regime), ("Assessment year", f.AssessmentYear)], brand, 3);
+        Gap(s, 10);
 
-        var t = AmountTable(s, 12.6, 4);
-        HeaderRow(t, "Details of salary paid and tax deducted", "Amount (₹)").Cells[1].Format.Alignment = ParagraphAlignment.Right;
+        decimal Pick(string prefix) => f.Computation.FirstOrDefault(c => c.Label.TrimStart().StartsWith(prefix, StringComparison.Ordinal)).Amount;
+        Tiles(s, brand,
+        [
+            ("GROSS SALARY", Money.Inr(Pick("1.")), false),
+            ("TAXABLE INCOME", Money.Inr(Pick("3.")), false),
+            ("TAX PAYABLE", Money.Inr(Pick("4.")), false),
+            ("TDS DEDUCTED", Money.Inr(f.TotalTds), true),
+        ]);
+        Gap(s, 14);
+
+        SectionTitle(s, "Details of salary paid and tax deducted", brand);
+        var t = s.AddTable();
+        t.Format.Font.Size = 9;
+        t.TopPadding = t.BottomPadding = Unit.FromPoint(4);
+        t.LeftPadding = t.RightPadding = Unit.FromPoint(8);
+        t.Rows.LeftIndent = Unit.FromPoint(4);
+        t.AddColumn(Unit.FromCentimeter(13.8)); t.AddColumn(Unit.FromCentimeter(4));
+        BrandHeader(t, brand, ("PARTICULARS", false), ("AMOUNT (₹)", true));
         foreach (var (label, amount, bold) in f.Computation)
         {
             var r = t.AddRow();
-            if (bold) r.Shading.Color = new Color(248, 250, 252);
-            Cell(r, 0, label, bold: bold); Cell(r, 1, Money.N(amount), right: true, bold: bold);
+            var indent = label.Length - label.TrimStart().Length > 0;
+            r.Cells[0].Shading.Color = r.Cells[1].Shading.Color = bold ? Tint(brand, 0.92) : Colors.White;
+            r.Cells[0].Borders.Bottom.Width = r.Cells[1].Borders.Bottom.Width = 0.4;
+            r.Cells[0].Borders.Bottom.Color = r.Cells[1].Borders.Bottom.Color = new Color(226, 232, 240);
+            var lp = r.Cells[0].AddParagraph(label.Trim());
+            var ap = r.Cells[1].AddParagraph(Money.N(amount));
+            ap.Format.Alignment = ParagraphAlignment.Right;
+            if (bold) { lp.Format.Font.Bold = ap.Format.Font.Bold = true; lp.Format.Font.Color = ap.Format.Font.Color = Shade(brand, 0.6); }
+            else { lp.Format.Font.Color = new Color(51, 65, 85); if (indent) lp.Format.LeftIndent = Unit.FromCentimeter(0.5); }
         }
-        s.AddParagraph().Format.SpaceAfter = Unit.FromPoint(10);
+        Gap(s, 14);
 
-        var head = s.AddParagraph("Month-wise salary and tax deducted at source");
-        head.Format.Font.Bold = true;
-        var m = AmountTable(s, 6.2, 5.2, 5.2);
-        var mh = HeaderRow(m, "Month", "Amount paid (₹)", "TDS (₹)");
-        mh.Cells[1].Format.Alignment = mh.Cells[2].Format.Alignment = ParagraphAlignment.Right;
+        SectionTitle(s, "Month-wise salary and tax deducted at source", brand);
+        var m = s.AddTable();
+        m.Format.Font.Size = 9;
+        m.TopPadding = m.BottomPadding = Unit.FromPoint(3.5);
+        m.LeftPadding = m.RightPadding = Unit.FromPoint(8);
+        m.Rows.LeftIndent = Unit.FromPoint(4);
+        m.AddColumn(Unit.FromCentimeter(7.8)); m.AddColumn(Unit.FromCentimeter(5)); m.AddColumn(Unit.FromCentimeter(5));
+        BrandHeader(m, brand, ("MONTH", false), ("AMOUNT PAID (₹)", true), ("TDS (₹)", true));
+        var n = 0;
         foreach (var (month, paid, tds) in f.Monthly)
         {
             var r = m.AddRow();
+            for (var c = 0; c < 3; c++)
+            {
+                r.Cells[c].Shading.Color = n % 2 == 1 ? new Color(248, 250, 252) : Colors.White;
+                r.Cells[c].Borders.Bottom.Width = 0.4; r.Cells[c].Borders.Bottom.Color = new Color(226, 232, 240);
+            }
             Cell(r, 0, month); Cell(r, 1, Money.N(paid), true); Cell(r, 2, Money.N(tds), true);
+            n++;
         }
         var tr = m.AddRow();
+        for (var c = 0; c < 3; c++) { tr.Cells[c].Shading.Color = Tint(brand, 0.9); tr.Cells[c].Borders.Top.Width = 1; tr.Cells[c].Borders.Top.Color = brand; }
         Cell(tr, 0, "Total", bold: true); Cell(tr, 1, Money.N(f.Monthly.Sum(x => x.Paid)), true, true); Cell(tr, 2, Money.N(f.TotalTds), true, true);
+        Gap(s, 12);
 
-        var note = s.AddParagraph("Part A of Form 16 (TDS deposited and the TRACES certificate number) must be downloaded from the TRACES portal and issued together with this Part B." +
-            (f.Provisional ? " This statement is provisional: the financial year is not complete or some months are not finalized." : ""));
-        note.Format.SpaceBefore = Unit.FromPoint(12);
-        Small(note);
-        Footer(s, $"{f.Employer.Name} · Form 16 Part B · AY {f.AssessmentYear} · {f.EmployeeCode}");
+        Note(s, "Part A of Form 16 (TDS deposited and the TRACES certificate number) must be downloaded from the TRACES portal and issued together with this Part B." +
+            (f.Provisional ? " This statement is provisional: the financial year is not complete or some months are not finalised." : ""));
+
+        // Verification and signature block.
+        Gap(s, 18);
+        var sig = s.AddTable();
+        sig.AddColumn(Unit.FromCentimeter(10.8)); sig.AddColumn(Unit.FromCentimeter(7));
+        sig.KeepTogether = true;
+        var sr = sig.AddRow();
+        var vp = sr.Cells[0].AddParagraph($"Verified from the payroll records of {f.Employer.Name}.");
+        vp.Format.Font.Size = 8; vp.Format.Font.Color = new Color(100, 116, 139);
+        var sp = sr.Cells[1].AddParagraph();
+        sp.Format.Alignment = ParagraphAlignment.Center;
+        sp.Format.SpaceBefore = Unit.FromPoint(26);
+        sp.Format.Borders.Top.Width = 0.8;
+        sp.Format.Borders.Top.Color = new Color(148, 163, 184);
+        sp.Format.Borders.Distance = Unit.FromPoint(3);
+        var st = sp.AddFormattedText($"For {f.Employer.Name}");
+        st.Font.Size = 8.5; st.Font.Bold = true;
+        sp.AddLineBreak();
+        var sa = sp.AddFormattedText("Authorised signatory");
+        sa.Font.Size = 8; sa.Font.Color = new Color(100, 116, 139);
+
+        BrandFooter(s, brand, $"{f.Employer.Name} · Form 16 Part B · AY {f.AssessmentYear} · {f.EmployeeCode}", "Computer-generated statement from Codenexify HRMS.");
         return Render(doc);
     }
 

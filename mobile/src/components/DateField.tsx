@@ -4,12 +4,12 @@ import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { formatDate, monthName, parseDate, toIsoDate, todayIso } from '@/lib/format';
 import { radius, spacing } from '@/theme/theme';
 import { useTheme } from '@/theme/ThemeProvider';
-import { Button, Row, T } from './ui';
+import { Button, FieldLabel, Row, T } from './ui';
 
 const weekdays = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 
 /** Date input with a month calendar, identical on Android, iOS and web. Value is "YYYY-MM-DD". */
-export function DateField({ label, value, onChange, min }: { label: string; value: string; onChange: (v: string) => void; min?: string }) {
+export function DateField({ label, value, onChange, min, required }: { label: string; value: string; onChange: (v: string) => void; min?: string; required?: boolean }) {
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
   const [cursor, setCursor] = useState(() => parseDate(value || todayIso()));
@@ -26,7 +26,7 @@ export function DateField({ label, value, onChange, min }: { label: string; valu
 
   return (
     <View style={{ gap: spacing.xs, marginBottom: spacing.md, flex: 1 }}>
-      <T v="caption" muted>{label.toUpperCase()}</T>
+      <FieldLabel label={label} required={required} />
       <Pressable onPress={() => { setCursor(parseDate(value || todayIso())); setOpen(true); }} accessibilityRole="button" accessibilityLabel={`${label}: ${formatDate(value, { weekday: true })}`}
         style={[styles.field, { borderColor: colors.border, backgroundColor: colors.surface }]}>
         <Ionicons name="calendar-outline" size={18} color={colors.textMuted} />

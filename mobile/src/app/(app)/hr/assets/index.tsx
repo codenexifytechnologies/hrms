@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, FlatList, TextInput, View } from 'react-native';
 import { Chips } from '@/components/Choice';
-import { Card, Empty, ErrorView, LoadingCards, Pill, Row, T } from '@/components/ui';
+import { Card, Empty, ErrorView, LoadingCards, Pill, Row, T, noAutofill } from '@/components/ui';
 import { useDebounced } from '@/lib/hooks';
 import { humanize } from '@/lib/format';
 import { useHrAssets } from '@/lib/hrQueries';
@@ -31,7 +31,7 @@ export default function HrAssets() {
         <View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, borderRadius: radius.md, paddingHorizontal: spacing.md, marginBottom: spacing.md }}>
             <Ionicons name="search" size={16} color={colors.textMuted} />
-            <TextInput value={search} onChangeText={setSearch} placeholder="Tag, name, serial or person" placeholderTextColor={colors.textMuted}
+            <TextInput {...noAutofill} value={search} onChangeText={setSearch} placeholder="Tag, name, serial or person" placeholderTextColor={colors.textMuted}
               style={[typeScale.body, { flex: 1, color: colors.text, paddingVertical: 10 }]} autoCorrect={false} accessibilityLabel="Search assets" />
           </View>
           <Chips options={statuses} value={status} onChange={setStatus} />

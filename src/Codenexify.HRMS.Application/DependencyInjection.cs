@@ -24,6 +24,8 @@ public static class DependencyInjection
         services.AddScoped<ITenantAdminService, TenantAdminService>();
         services.AddScoped<IAuditQueryService, AuditQueryService>();
         services.AddScoped<CoreHr.IStructureService, CoreHr.StructureService>();
+        services.AddScoped<CoreHr.IStructureImportService, CoreHr.StructureImportService>();
+        services.AddScoped<CoreHr.IEmployeeImportService, CoreHr.EmployeeImportService>();
         services.AddScoped<CoreHr.IEmployeeService, CoreHr.EmployeeService>();
         services.AddScoped<CoreHr.IDocumentService, CoreHr.DocumentService>();
         services.AddScoped<CoreHr.IExitService, CoreHr.ExitService>();

@@ -47,10 +47,10 @@ function Form({ id, initial, people }: { id: number | null; initial: PipInput; p
     }>
       <View style={{ width: '100%', maxWidth: 680, alignSelf: 'center' }}>
         <T v="small" muted style={{ marginBottom: spacing.md }}>The employee only sees the plan once HR starts it.</T>
-        {id ? null : <SelectField label="For" value={v.employeeId || null} onChange={(e) => set({ employeeId: e })} options={people.map((p) => ({ value: p.id, label: p.name }))} />}
-        <DateField label="Starts" value={v.startsOn} onChange={(d) => set({ startsOn: d })} />
-        <DateField label="Ends" value={v.endsOn} onChange={(d) => set({ endsOn: d })} min={addDays(v.startsOn, 14)} />
-        <Field label="Performance concerns (facts and examples)" value={v.concerns} onChangeText={(t) => set({ concerns: t })} multiline numberOfLines={5} maxLength={4000}
+        {id ? null : <SelectField required label="For" value={v.employeeId || null} onChange={(e) => set({ employeeId: e })} options={people.map((p) => ({ value: p.id, label: p.name }))} />}
+        <DateField required label="Starts" value={v.startsOn} onChange={(d) => set({ startsOn: d })} />
+        <DateField required label="Ends" value={v.endsOn} onChange={(d) => set({ endsOn: d })} min={addDays(v.startsOn, 14)} />
+        <Field required label="Performance concerns (facts and examples)" value={v.concerns} onChangeText={(t) => set({ concerns: t })} multiline numberOfLines={5} maxLength={4000}
           style={{ minHeight: 120, textAlignVertical: 'top' }} hint={`${v.concerns.length}/4000`} />
         <Field label="Support the company will give (optional)" value={v.support ?? ''} onChangeText={(t) => set({ support: t })} multiline numberOfLines={3} maxLength={2000}
           style={{ minHeight: 80, textAlignVertical: 'top' }} />
@@ -65,8 +65,8 @@ function Form({ id, initial, people }: { id: number | null; initial: PipInput; p
                 </Pressable>
               ) : null}
             </Row>
-            <Field label="What" value={o.description ?? ''} maxLength={1000} onChangeText={(t) => set({ objectives: v.objectives.map((x, n) => (n === i ? { ...x, description: t } : x)) })} />
-            <Field label="How success is measured" value={o.measure ?? ''} maxLength={1000} onChangeText={(t) => set({ objectives: v.objectives.map((x, n) => (n === i ? { ...x, measure: t } : x)) })} />
+            <Field required label="What" value={o.description ?? ''} maxLength={1000} onChangeText={(t) => set({ objectives: v.objectives.map((x, n) => (n === i ? { ...x, description: t } : x)) })} />
+            <Field required label="How success is measured" value={o.measure ?? ''} maxLength={1000} onChangeText={(t) => set({ objectives: v.objectives.map((x, n) => (n === i ? { ...x, measure: t } : x)) })} />
           </Card>
         ))}
         <Button title="Add objective" kind="ghost" icon="add" full onPress={() => set({ objectives: [...v.objectives, { description: '', measure: '' }] })} />

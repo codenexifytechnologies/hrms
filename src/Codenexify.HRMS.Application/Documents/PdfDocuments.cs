@@ -116,4 +116,37 @@ public static class Money
     private static readonly CultureInfo India = CultureInfo.GetCultureInfo("en-IN");
     public static string Inr(decimal v) => "₹" + v.ToString("N2", India);
     public static string N(decimal v) => v.ToString("N2", India);
+
+    private static readonly string[] Ones =
+    [
+        "", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen",
+        "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"
+    ];
+    private static readonly string[] Tens = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
+
+    /// <summary>An amount in Indian words, as printed on payslips: "Rupees Forty-Two Thousand Five Hundred and Paise Fifty Only".</summary>
+    public static string Words(decimal v)
+    {
+        v = Math.Round(Math.Abs(v), 2);
+        var rupees = (long)Math.Floor(v);
+        var paise = (int)Math.Round((v - rupees) * 100);
+        var text = "Rupees " + (rupees == 0 ? "Zero" : Indian(rupees));
+        if (paise > 0) text += " and Paise " + Below100(paise);
+        return text + " Only";
+    }
+
+    private static string Below100(long n) => n < 20 ? Ones[n] : Tens[n / 10] + (n % 10 > 0 ? "-" + Ones[n % 10] : "");
+
+    private static string Below1000(long n) =>
+        n < 100 ? Below100(n) : Ones[n / 100] + " Hundred" + (n % 100 > 0 ? " " + Below100(n % 100) : "");
+
+    private static string Indian(long n)
+    {
+        var parts = new List<string>();
+        if (n >= 10_000_000) { parts.Add(Indian(n / 10_000_000) + " Crore"); n %= 10_000_000; }
+        if (n >= 100_000) { parts.Add(Below100(n / 100_000) + " Lakh"); n %= 100_000; }
+        if (n >= 1_000) { parts.Add(Below100(n / 1_000) + " Thousand"); n %= 1_000; }
+        if (n > 0) parts.Add(Below1000(n));
+        return string.Join(" ", parts);
+    }
 }

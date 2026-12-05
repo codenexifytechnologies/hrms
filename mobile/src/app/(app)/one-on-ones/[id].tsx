@@ -119,7 +119,7 @@ export default function Meeting() {
       )}
       {adding && m ? (
         <Sheet title={adding === 'Agenda' ? 'Add a topic' : 'Add an action item'} onClose={() => setAdding(null)}>
-          <Field label={adding === 'Agenda' ? 'Topic' : 'What needs doing'} value={text} onChangeText={setText} maxLength={500} autoFocus />
+          <Field required label={adding === 'Agenda' ? 'Topic' : 'What needs doing'} value={text} onChangeText={setText} maxLength={500} autoFocus />
           {adding === 'Action' ? (
             <Chips label="Owner" options={[{ value: m.managerId, label: m.managerName }, { value: m.employeeId, label: m.employeeName }]} value={owner} onChange={setOwner} />
           ) : null}
@@ -129,8 +129,8 @@ export default function Meeting() {
       ) : null}
       {moving && m ? (
         <Sheet title="Reschedule" onClose={() => setMoving(false)}>
-          <DateField label="Date" value={date} onChange={setDate} min={todayIso()} />
-          <Field label="Time (24-hour)" value={time} onChangeText={setTime} maxLength={5} keyboardType="numbers-and-punctuation" error={time && !isTime(time) ? 'Use HH:mm, e.g. 14:30.' : null} />
+          <DateField required label="Date" value={date} onChange={setDate} min={todayIso()} />
+          <Field required label="Time (24-hour)" value={time} onChangeText={setTime} maxLength={5} keyboardType="numbers-and-punctuation" error={time && !isTime(time) ? 'Use HH:mm, e.g. 14:30.' : null} />
           <Button title="Move 1:1" full loading={move.isPending} disabled={!isTime(time)} onPress={async () => {
             if (await run(() => move.mutateAsync({ id: m.id, onDate: date, startsAt: `${time.trim()}:00` }), '1:1 moved. The other person has been told.') !== undefined) setMoving(false);
           }} />

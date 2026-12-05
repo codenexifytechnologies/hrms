@@ -45,11 +45,11 @@ export function ChangePasswordForm({ onDone }: { onDone?: () => void }) {
 
   return (
     <View>
-      <Field label="Current password" value={current} onChangeText={setCurrent} secureTextEntry textContentType="password" autoComplete="current-password" />
-      <Field label="New password" value={next} onChangeText={setNext} secureTextEntry textContentType="newPassword" autoComplete="new-password"
+      <Field required label="Current password" value={current} onChangeText={setCurrent} secureTextEntry textContentType="password" autoComplete="current-password" />
+      <Field required label="New password" value={next} onChangeText={setNext} secureTextEntry textContentType="newPassword" autoComplete="new-password"
         error={tooShort ? 'Use at least 10 characters.' : next && next === current ? 'Choose a password different from the current one.' : null}
         hint="At least 10 characters." />
-      <Field label="Repeat new password" value={repeat} onChangeText={setRepeat} secureTextEntry textContentType="newPassword" autoComplete="new-password"
+      <Field required label="Repeat new password" value={repeat} onChangeText={setRepeat} secureTextEntry textContentType="newPassword" autoComplete="new-password"
         error={mismatch ? 'The passwords don’t match.' : null} onSubmitEditing={submit} />
       {error ? <T v="small" color="#D92D20" style={{ marginBottom: spacing.md }}>{error}</T> : null}
       <Button title="Change password" size="lg" full loading={busy} disabled={!valid} onPress={submit} />

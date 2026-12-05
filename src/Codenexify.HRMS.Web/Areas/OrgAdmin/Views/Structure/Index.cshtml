@@ -134,7 +134,11 @@
     <div class="tab-pane fade" id="branches">
         <div class="card">
             <div class="card-header">Branches &amp; office locations
-                <button class="btn btn-sm btn-accent" data-bs-toggle="modal" data-bs-target="#branchModal"><i class="bi bi-plus-lg me-1"></i>Add branch</button></div>
+                <div class="d-flex flex-wrap gap-2">
+                    <a class="btn btn-sm btn-soft" href="/org/structure/template/branches" download title="Excel template for a bulk upload"><i class="bi bi-download me-1"></i>Template</a>
+                    <button class="btn btn-sm btn-soft" data-bs-toggle="modal" data-bs-target="#import-branches"><i class="bi bi-upload me-1"></i>Upload</button>
+                    <button class="btn btn-sm btn-accent" data-bs-toggle="modal" data-bs-target="#branchModal"><i class="bi bi-plus-lg me-1"></i>Add branch</button>
+                </div></div>
             @if (branches.Count == 0) { <div class="empty-state"><i class="bi bi-geo-alt"></i>No branches yet. Add your head office first.</div> }
             else
             {
@@ -161,7 +165,11 @@
     <div class="tab-pane fade" id="departments">
         <div class="card">
             <div class="card-header">Departments
-                <button class="btn btn-sm btn-accent" data-bs-toggle="modal" data-bs-target="#departmentModal"><i class="bi bi-plus-lg me-1"></i>Add department</button></div>
+                <div class="d-flex flex-wrap gap-2">
+                    <a class="btn btn-sm btn-soft" href="/org/structure/template/departments" download title="Excel template for a bulk upload"><i class="bi bi-download me-1"></i>Template</a>
+                    <button class="btn btn-sm btn-soft" data-bs-toggle="modal" data-bs-target="#import-departments"><i class="bi bi-upload me-1"></i>Upload</button>
+                    <button class="btn btn-sm btn-accent" data-bs-toggle="modal" data-bs-target="#departmentModal"><i class="bi bi-plus-lg me-1"></i>Add department</button>
+                </div></div>
             @if (departments.Count == 0) { <div class="empty-state"><i class="bi bi-diagram-2"></i>No departments yet.</div> }
             else
             {
@@ -189,7 +197,11 @@
     <div class="tab-pane fade" id="designations">
         <div class="card">
             <div class="card-header">Designations
-                <button class="btn btn-sm btn-accent" data-bs-toggle="modal" data-bs-target="#designationModal"><i class="bi bi-plus-lg me-1"></i>Add designation</button></div>
+                <div class="d-flex flex-wrap gap-2">
+                    <a class="btn btn-sm btn-soft" href="/org/structure/template/designations" download title="Excel template for a bulk upload"><i class="bi bi-download me-1"></i>Template</a>
+                    <button class="btn btn-sm btn-soft" data-bs-toggle="modal" data-bs-target="#import-designations"><i class="bi bi-upload me-1"></i>Upload</button>
+                    <button class="btn btn-sm btn-accent" data-bs-toggle="modal" data-bs-target="#designationModal"><i class="bi bi-plus-lg me-1"></i>Add designation</button>
+                </div></div>
             @if (designations.Count == 0) { <div class="empty-state"><i class="bi bi-award"></i>No designations yet.</div> }
             else
             {
@@ -254,6 +266,10 @@
         </div>
     </div>
 </div>
+
+@await Html.PartialAsync("_ImportModal", (Kind: "branches", Label: "branches"))
+@await Html.PartialAsync("_ImportModal", (Kind: "departments", Label: "departments"))
+@await Html.PartialAsync("_ImportModal", (Kind: "designations", Label: "designations"))
 
 <!-- Create modals (editing uses dedicated pages so validation messages show in place) -->
 <div class="modal fade" id="branchModal" tabindex="-1"><div class="modal-dialog modal-lg"><form class="modal-content" method="post" action="/org/structure/savebranch" asp-antiforgery="true" novalidate>

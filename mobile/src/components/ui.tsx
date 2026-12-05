@@ -161,22 +161,48 @@ export function IconButton({ icon, onPress, label, badge, color }: { icon: IconN
   );
 }
 
-export function Field({ label, error, hint, right, style, inputRef, ...input }: TextInputProps & {
-  label: string; error?: string | null; hint?: string; right?: ReactNode; inputRef?: Ref<ComponentRef<typeof TextInput>>;
-}) {
+/**
+ * Autofill off on every text box: the phone's keyboard and password manager never offer saved names, emails, addresses
+ * or passwords. Spread after a field's own props, so it wins over any autoComplete/textContentType set on a screen.
+ */
+export const noAutofill = { autoComplete: 'off', importantForAutofill: 'no', textContentType: 'none' } as const satisfies TextInputProps;
+
+/** The small caps label above a form field; mandatory fields get a red *. */
+export function FieldLabel({ label, required, style }: { label: string; required?: boolean; style?: StyleProp<TextStyle> }) {
   const { colors } = useTheme();
   return (
+    <T v="caption" muted style={style}>
+      {label.toUpperCase()}
+      {required ? <Text style={{ color: colors.danger, fontWeight: '700' }} accessibilityLabel="required"> *</Text> : null}
+    </T>
+  );
+}
+
+export function Field({ label, required, error, hint, right, style, inputRef, ...input }: TextInputProps & {
+  label: string; required?: boolean; error?: string | null; hint?: string; right?: ReactNode; inputRef?: Ref<ComponentRef<typeof TextInput>>;
+}) {
+  const { colors } = useTheme();
+  // Every password field gets a show/hide eye, unless the screen supplies its own control on the right.
+  const [shown, setShown] = useState(false);
+  const eye = !!input.secureTextEntry && right === undefined;
+  return (
     <View style={{ gap: spacing.xs, marginBottom: spacing.md }}>
-      <T v="caption" muted>{label.toUpperCase()}</T>
+      <FieldLabel label={label} required={required} />
       <View style={[styles.field, { borderColor: error ? colors.danger : colors.border, backgroundColor: colors.surface }]}>
         <TextInput
           ref={inputRef}
           placeholderTextColor={colors.textMuted}
           style={[type.body, { flex: 1, color: colors.text, paddingVertical: Platform.OS === 'web' ? 12 : 10 }, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object), style]}
-          accessibilityLabel={label}
+          accessibilityLabel={required ? `${label}, required` : label}
           {...input}
+          {...(eye ? { secureTextEntry: !shown } : null)}
+          {...noAutofill}
         />
-        {right}
+        {eye ? (
+          <Pressable onPress={() => setShown((v) => !v)} hitSlop={10} accessibilityRole="button" accessibilityLabel={shown ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}>
+            <Ionicons name={shown ? 'eye-off-outline' : 'eye-outline'} size={20} color={colors.textMuted} />
+          </Pressable>
+        ) : right}
       </View>
       {error ? <T v="small" color={colors.danger}>{error}</T> : hint ? <T v="small" muted>{hint}</T> : null}
     </View>

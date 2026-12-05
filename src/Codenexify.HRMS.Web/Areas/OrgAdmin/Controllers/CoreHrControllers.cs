@@ -87,6 +87,42 @@ public sealed class StructureController(IStructureService structure, IEmployeeSe
     public async Task<IActionResult> SaveDesignation(int? id, DesignationInput designation, CancellationToken ct) =>
         await SaveAsync(id, designation, "designations", "EditDesignation", () => structure.SaveDesignationAsync(id, designation, ct), "Designation saved.");
 
+    private static readonly Dictionary<string, (StructureSheet Sheet, string Tab)> Sheets = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["branches"] = (StructureSheet.Branches, "branches"),
+        ["departments"] = (StructureSheet.Departments, "departments"),
+        ["designations"] = (StructureSheet.Designations, "designations"),
+    };
+
+    /// <summary>The Excel template to fill in for a bulk upload.</summary>
+    [HttpGet("/org/structure/template/{kind}")]
+    public IActionResult Template(string kind, [FromServices] IStructureImportService import)
+    {
+        if (!Sheets.TryGetValue(kind, out var s)) return NotFound();
+        var (content, name) = import.Template(s.Sheet);
+        return File(content, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", name);
+    }
+
+    /// <summary>Bulk upload from the filled template: all rows are saved, or none.</summary>
+    [HttpPost("/org/structure/import/{kind}"), RequestSizeLimit(5 * 1024 * 1024)]
+    public async Task<IActionResult> Import(string kind, IFormFile? file, [FromServices] IStructureImportService import, CancellationToken ct)
+    {
+        if (!Sheets.TryGetValue(kind, out var s)) return NotFound();
+        if (file is not { Length: > 0 }) { TempData["Error"] = "Choose the filled Excel template to upload."; return Back(s.Tab); }
+        if (file.Length > 2 * 1024 * 1024) { TempData["Error"] = "The file is larger than 2 MB. Split it into smaller files."; return Back(s.Tab); }
+        await using var buffer = new MemoryStream();
+        await file.CopyToAsync(buffer, ct);
+        buffer.Position = 0;
+        var r = await import.ImportAsync(s.Sheet, buffer, ct);
+        if (r.Succeeded)
+        {
+            var (created, updated) = (r.Value!.Created, r.Value.Updated);
+            TempData["Success"] = $"Upload complete: {created} added, {updated} updated.";
+        }
+        else TempData["Error"] = r.Error;
+        return Back(s.Tab);
+    }
+
     [HttpPost]
     public async Task<IActionResult> DeleteBranch(int id, CancellationToken ct)
     {
@@ -178,6 +214,32 @@ public sealed class EmployeesController(
         await LoadLookupsAsync(null, ct);
         ViewBag.NextCode = await employees.PreviewNextCodeAsync(ct);
         return View(model);
+    }
+
+    /// <summary>The Excel template for adding employees in bulk.</summary>
+    [HttpGet("/org/employees/template"), RequirePermission(TenantPermissions.EmployeesManage)]
+    public IActionResult Template([FromServices] IEmployeeImportService import)
+    {
+        var (content, name) = import.Template();
+        return File(content, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", name);
+    }
+
+    /// <summary>Bulk add from the filled template: everyone is added, or nobody.</summary>
+    [HttpPost("/org/employees/import"), RequestSizeLimit(5 * 1024 * 1024), RequirePermission(TenantPermissions.EmployeesManage)]
+    public async Task<IActionResult> Import(IFormFile? file, [FromServices] IEmployeeImportService import, CancellationToken ct)
+    {
+        if (file is not { Length: > 0 }) TempData["Error"] = "Choose the filled Excel template to upload.";
+        else if (file.Length > 2 * 1024 * 1024) TempData["Error"] = "The file is larger than 2 MB. Split it into smaller files.";
+        else
+        {
+            await using var buffer = new MemoryStream();
+            await file.CopyToAsync(buffer, ct);
+            buffer.Position = 0;
+            var r = await import.ImportAsync(buffer, ct);
+            if (r.Succeeded) TempData["Success"] = $"Upload complete: {r.Value} employee{(r.Value == 1 ? "" : "s")} added.";
+            else TempData["Error"] = r.Error;
+        }
+        return Redirect("/org/employees");
     }
 
     public async Task<IActionResult> Details(int id, CancellationToken ct)

@@ -22,6 +22,9 @@ export default function Values() {
   const [valueId, setValueId] = useState<number | null>(null);
   const [message, setMessage] = useState('');
   const d = q.data;
+  // Say what is still missing instead of leaving the button greyed out with no reason.
+  const postHint = !to ? 'Choose who you want to recognise.' : !valueId ? 'Pick the value they lived.'
+    : message.trim().length < 5 ? 'Write a few words on what they did (at least 5 characters).' : null;
 
   const post = async () => {
     if (!to || !valueId) return;
@@ -45,15 +48,25 @@ export default function Values() {
             ))}
           </ScrollView>
 
-          {d.me ? (
+          {d.me && d.values.length === 0 ? (
+            <>
+              <SectionTitle>Recognise a colleague</SectionTitle>
+              <Empty icon="sparkles-outline" title="No company values yet"
+                message={d.isHr
+                  ? 'Shout-outs are given for living a company value. Add your values on the web portal (admin portal → Core values), then post here.'
+                  : 'Shout-outs are given for living a company value, and your HR team hasn’t set them up yet. Ask HR to add them on the web portal.'} />
+            </>
+          ) : d.me ? (
             <>
               <SectionTitle>Recognise a colleague</SectionTitle>
               <Card>
-                <SelectField label="Who" value={to} onChange={setTo} options={d.colleagues.map((c) => ({ value: c.id, label: c.name }))} placeholder="Choose a colleague" />
-                <Chips label="For living" options={d.values.map((v) => ({ value: v.id, label: v.name }))} value={valueId} onChange={setValueId} />
-                <Field label="What they did" value={message} onChangeText={setMessage} multiline numberOfLines={3} maxLength={1000}
+                <SelectField required label="Who" value={to} onChange={setTo} options={d.colleagues.map((c) => ({ value: c.id, label: c.name }))} placeholder="Choose a colleague" />
+                <Chips required label="For living" options={d.values.map((v) => ({ value: v.id, label: v.name }))} value={valueId} onChange={setValueId} />
+                <Field required label="What they did" value={message} onChangeText={setMessage} multiline numberOfLines={3} maxLength={1000}
                   style={{ minHeight: 80, textAlignVertical: 'top' }} placeholder="Be specific: what happened and why it mattered." />
-                <Button title="Post shout-out" icon="megaphone-outline" full loading={shout.isPending} disabled={!to || !valueId || message.trim().length < 5} onPress={post} />
+                {d.colleagues.length === 0 ? <T v="small" muted style={{ marginBottom: spacing.sm }}>There are no other active colleagues to recognise yet.</T>
+                  : postHint ? <T v="small" muted style={{ marginBottom: spacing.sm }}>{postHint}</T> : null}
+                <Button title="Post shout-out" icon="megaphone-outline" full loading={shout.isPending} disabled={!!postHint} onPress={post} />
               </Card>
             </>
           ) : null}

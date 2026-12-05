@@ -146,6 +146,7 @@ public sealed class TestHost : IAsyncDisposable
         StorageRoot = Path.Combine(Path.GetTempPath(), "cnx-hrms-tests", Guid.NewGuid().ToString("N"));
         services.AddSingleton<IFileStorage>(new LocalFileStorage(StorageRoot));
         services.AddSingleton<IExcelExporter, ClosedXmlExporter>();
+        services.AddSingleton<ISpreadsheetTemplates, ClosedXmlTemplates>();
         services.AddSingleton<Application.Documents.IPdfRenderer, MigraDocPdfRenderer>();
         services.AddSingleton<Application.Billing.IPaymentGateway>(Gateway);
         services.AddSingleton<Application.Billing.IEmailSender>(Email);

@@ -1,4 +1,4 @@
-using Codenexify.HRMS.Application.Catalog;
+﻿using Codenexify.HRMS.Application.Catalog;
 using Codenexify.HRMS.Application.CoreHr;
 using Codenexify.HRMS.Application.Payroll;
 using Codenexify.HRMS.Application.Time;
@@ -194,12 +194,12 @@ public sealed class PayrollController(
 
     [HttpGet("salaries/{employeeId:int}")]
     public async Task<IActionResult> SalaryHistory(int employeeId, CancellationToken ct) =>
-        Json((await setup.HistoryAsync(employeeId, ct)).Select(s => new { s.EffectiveFrom, s.AnnualGross, structure = s.Structure.Name, s.PfApplicable, s.Remarks }));
+        Json((await setup.HistoryAsync(employeeId, ct)).Select(s => new { s.EffectiveFrom, s.AnnualGross, structure = s.Structure.Name, s.PfApplicable, s.EsiApplicable, s.Remarks }));
 
     [HttpGet("preview")]
-    public async Task<IActionResult> Preview(int structureId, decimal annualGross, bool pfApplicable = true, CancellationToken ct = default)
+    public async Task<IActionResult> Preview(int structureId, decimal annualGross, bool pfApplicable = true, bool esiApplicable = true, CancellationToken ct = default)
     {
-        var b = await setup.PreviewAsync(structureId, annualGross, pfApplicable, ct);
+        var b = await setup.PreviewAsync(structureId, annualGross, pfApplicable, ct, esiApplicable);
         return Json(new { b.MonthlyGross, b.EmployerPf, b.EmployerEsi, b.MonthlyCtc, annualCtc = b.MonthlyCtc * 12, b.Error, components = b.Components.Select(c => new { c.Name, type = c.Type.ToString(), c.Monthly }) });
     }
 

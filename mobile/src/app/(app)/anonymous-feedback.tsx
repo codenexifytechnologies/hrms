@@ -67,14 +67,14 @@ export default function AnonymousFeedback() {
               </Row>
             </Card>
             <Chips label="About" options={(cats.data ?? ['Workplace']).map((c) => ({ value: c, label: c }))} value={category} onChange={setCategory} />
-            <Field label="Subject" value={subject} onChangeText={setSubject} maxLength={150} />
-            <Field label="What would you like HR to know?" value={body} onChangeText={setBody} multiline numberOfLines={6} maxLength={4000}
+            <Field required label="Subject" value={subject} onChangeText={setSubject} maxLength={150} />
+            <Field required label="What would you like HR to know?" value={body} onChangeText={setBody} multiline numberOfLines={6} maxLength={4000}
               style={{ minHeight: 140, textAlignVertical: 'top' }} hint={`${body.length}/4000 · at least 10 characters`} />
             <Button title="Send anonymously" icon="send" size="lg" full loading={send.isPending} disabled={!subject.trim() || body.trim().length < 10} onPress={submit} />
           </>
         ) : (
           <>
-            <Field label="Your private code" value={lookup} onChangeText={setLookup} autoCapitalize="characters" autoCorrect={false} placeholder="XXXX-XXXX-XXXX" />
+            <Field required label="Your private code" value={lookup} onChangeText={setLookup} autoCapitalize="characters" autoCorrect={false} placeholder="XXXX-XXXX-XXXX" />
             <Button title="Open" kind="secondary" full loading={open.isPending && !reply} disabled={!lookup.trim()} onPress={() => openThread(false)} />
             {thread ? (
               <View style={{ marginTop: spacing.lg, gap: spacing.sm }}>
@@ -90,7 +90,7 @@ export default function AnonymousFeedback() {
                 ))}
                 {thread.status !== 'Closed' ? (
                   <>
-                    <Field label="Reply anonymously" value={reply} onChangeText={setReply} multiline numberOfLines={3} maxLength={4000} style={{ minHeight: 80, textAlignVertical: 'top' }} />
+                    <Field required label="Reply anonymously" value={reply} onChangeText={setReply} multiline numberOfLines={3} maxLength={4000} style={{ minHeight: 80, textAlignVertical: 'top' }} />
                     <Button title="Send reply" icon="send" full loading={open.isPending && !!reply} disabled={!reply.trim()} onPress={() => openThread(true)} />
                   </>
                 ) : <T v="small" muted center>HR has closed this conversation.</T>}

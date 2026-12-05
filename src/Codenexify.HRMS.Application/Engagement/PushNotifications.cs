@@ -10,19 +10,21 @@ public enum PushOutcome { Sent, InvalidToken, Failed }
 
 /// <param name="Data">Small string payload the app reads when the notification is tapped (e.g. the link to open).</param>
 /// <param name="Channel">Android notification channel the app created (its sound and vibration); see <see cref="PushStyle"/>.</param>
-/// <param name="Sound">Bundled sound file name without extension.</param>
+/// <param name="Sound">"default": the phone's own notification sound, as chosen in its settings.</param>
 /// <param name="Badge">Unread count shown on the app icon.</param>
 public sealed record PushMessage(string Token, string Title, string Body, IReadOnlyDictionary<string, string> Data,
-    string Channel = PushStyle.General, string Sound = "cnx_chime", int Badge = 0);
+    string Channel = PushStyle.General, string Sound = PushStyle.DefaultSound, int Badge = 0);
 
 /// <summary>
-/// Gives every push the HRMS look: a channel per kind of event (each with the app's own sound and vibration rhythm on
-/// Android), and a small emoji on the title that says at a glance what happened. Decided from the notification's link and title,
+/// Gives every push the HRMS look: a channel per kind of event (each playing the phone's own notification sound and vibration,
+/// so it follows the user's sound settings and can be tuned per kind in Android settings), and a small emoji on the title that says at a glance what happened. Decided from the notification's link and title,
 /// so every existing and future event is styled without touching the module that raised it.
 /// </summary>
 public static class PushStyle
 {
-    public const string Action = "cnx-action", Money = "cnx-money", Attendance = "cnx-attendance", People = "cnx-people", General = "cnx-general";
+    // "hrms-*" replaced the "cnx-*" channels, which played the app's own chime: an Android channel's sound can't change once created.
+    public const string Action = "hrms-action", Money = "hrms-money", Attendance = "hrms-attendance", People = "hrms-people", General = "hrms-general";
+    public const string DefaultSound = "default";
 
     public sealed record Style(string Channel, string Emoji, string Sound);
 
@@ -39,14 +41,14 @@ public static class PushStyle
 
         // Someone is waiting for this person: approvals, HR queues, letters to sign, tasks, reviews to write.
         if (!positive && !negative && (Under("/me/approvals", "/org/", "/me/sign", "/me/tasks") || Has("to approve", "to review", "to book", "to sign", "to write", "requested", "plan your", "correction", "claim", "request")))
-            return new(Action, "⏳", "cnx_action");
+            return new(Action, "⏳", DefaultSound);
         var emoji = negative ? "❌" : celebrate ? "🎉" : positive ? "✅" : "";
-        if (Under("/me/payslips", "/me/expenses", "/me/benefits", "/me/compensation")) return new(Money, emoji is "" or "✅" ? "💰" : emoji, "cnx_chime");
-        if (Under("/me/attendance", "/me/leave", "/me/travel")) return new(Attendance, emoji is "" ? "🕘" : emoji, "cnx_chime");
-        if (Under("/me/wall")) return new(People, t.StartsWith("announcement", StringComparison.Ordinal) ? "📣" : "💬", "cnx_chime");
+        if (Under("/me/payslips", "/me/expenses", "/me/benefits", "/me/compensation")) return new(Money, emoji is "" or "✅" ? "💰" : emoji, DefaultSound);
+        if (Under("/me/attendance", "/me/leave", "/me/travel")) return new(Attendance, emoji is "" ? "🕘" : emoji, DefaultSound);
+        if (Under("/me/wall")) return new(People, t.StartsWith("announcement", StringComparison.Ordinal) ? "📣" : "💬", DefaultSound);
         if (Under("/me/values", "/me/feedback-hub", "/me/goals", "/me/reviews", "/me/one-on-ones", "/me/onboarding", "/me/promotions", "/me/pips", "/me/assets"))
-            return new(People, emoji is "" ? "🌟" : emoji, "cnx_chime");
-        return new(General, emoji is "" ? "🔔" : emoji, "cnx_chime");
+            return new(People, emoji is "" ? "🌟" : emoji, DefaultSound);
+        return new(General, emoji is "" ? "🔔" : emoji, DefaultSound);
     }
 
     /// <summary>"⏳ Overtime claim" (no double emoji when the title already starts with one).</summary>

@@ -2,21 +2,21 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMemo, useState } from 'react';
 import { FlatList, Modal, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { T } from '@/components/ui';
+import { FieldLabel, T, noAutofill } from '@/components/ui';
 import { radius, spacing, type as typeScale } from '@/theme/theme';
 import { useTheme } from '@/theme/ThemeProvider';
 
 export type Option<V> = { value: V; label: string; hint?: string };
 
 /** Tappable chips for a short list (one choice, or several with `multi`). */
-export function Chips<V extends string | number>({ label, options, value, onChange }: {
-  label?: string; options: Option<V>[]; value: V | V[] | null; onChange: (v: V) => void;
+export function Chips<V extends string | number>({ label, options, value, onChange, required }: {
+  label?: string; required?: boolean; options: Option<V>[]; value: V | V[] | null; onChange: (v: V) => void;
 }) {
   const { colors } = useTheme();
   const isOn = (v: V) => (Array.isArray(value) ? value.includes(v) : value === v);
   return (
     <View style={{ marginBottom: spacing.md }}>
-      {label ? <T v="caption" muted style={{ marginBottom: spacing.xs }}>{label.toUpperCase()}</T> : null}
+      {label ? <FieldLabel label={label} required={required} style={{ marginBottom: spacing.xs }} /> : null}
       <View style={styles.chips}>
         {options.map((o) => {
           const on = isOn(o.value);
@@ -35,8 +35,8 @@ export function Chips<V extends string | number>({ label, options, value, onChan
 }
 
 /** A field that opens a searchable list (people, categories…): one choice, or several with `multi`. */
-export function SelectField<V extends string | number>({ label, options, value, onChange, placeholder = 'Choose…', multi, error }: {
-  label: string; options: Option<V>[]; value: V | V[] | null; onChange: (v: V) => void; placeholder?: string; multi?: boolean; error?: string | null;
+export function SelectField<V extends string | number>({ label, options, value, onChange, placeholder = 'Choose…', multi, error, required }: {
+  label: string; required?: boolean; options: Option<V>[]; value: V | V[] | null; onChange: (v: V) => void; placeholder?: string; multi?: boolean; error?: string | null;
 }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -51,7 +51,7 @@ export function SelectField<V extends string | number>({ label, options, value, 
 
   return (
     <View style={{ gap: spacing.xs, marginBottom: spacing.md }}>
-      <T v="caption" muted>{label.toUpperCase()}</T>
+      <FieldLabel label={label} required={required} />
       <Pressable onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel={`${label}: ${chosen.map((c) => c.label).join(', ') || placeholder}`}
         style={[styles.field, { borderColor: error ? colors.danger : colors.border, backgroundColor: colors.surface }]}>
         <T numberOfLines={1} color={chosen.length ? colors.text : colors.textMuted} style={{ flex: 1 }}>
@@ -73,7 +73,7 @@ export function SelectField<V extends string | number>({ label, options, value, 
           {options.length > 8 ? (
             <View style={[styles.search, { borderColor: colors.border, backgroundColor: colors.surface }]}>
               <Ionicons name="search" size={16} color={colors.textMuted} />
-              <TextInput value={search} onChangeText={setSearch} placeholder="Search" placeholderTextColor={colors.textMuted}
+              <TextInput {...noAutofill} value={search} onChangeText={setSearch} placeholder="Search" placeholderTextColor={colors.textMuted}
                 style={[typeScale.body, { flex: 1, color: colors.text, paddingVertical: 8 }]} autoCorrect={false} accessibilityLabel="Search" />
             </View>
           ) : null}

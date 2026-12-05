@@ -1,4 +1,4 @@
-@model PagedResult<Codenexify.HRMS.Application.Payroll.SalaryRosterRow>
+﻿@model PagedResult<Codenexify.HRMS.Application.Payroll.SalaryRosterRow>
 @using Codenexify.HRMS.Application.Payroll
 @using Codenexify.HRMS.Domain.Payroll
 @{
@@ -24,7 +24,7 @@
     else
     {
         <div class="table-responsive"><table class="table table-hover">
-            <thead><tr><th>Employee</th><th>Structure</th><th class="text-end">Annual gross</th><th class="text-end">Monthly</th><th>Effective from</th><th>PF</th>@if (manage) { <th></th> }</tr></thead>
+            <thead><tr><th>Employee</th><th>Structure</th><th class="text-end">Annual gross</th><th class="text-end">Monthly</th><th>Effective from</th><th>PF</th><th>ESIC</th>@if (manage) { <th></th> }</tr></thead>
             <tbody>@foreach (var r in Model.Items)
             {
                 <tr><td><div class="fw-semibold">@r.Name</div><div class="small text-muted">@r.Code · @r.Department</div></td>
@@ -33,7 +33,8 @@
                     <td class="text-end">@(r.AnnualGross is { } m ? "₹" + Math.Round(m / 12).ToString("N0", inr) : "—")</td>
                     <td class="small">@(r.EffectiveFrom?.ToString("dd MMM yyyy") ?? (r.AnnualGross is null ? "Not set" : ""))</td>
                     <td>@(r.AnnualGross is null ? "" : r.PfApplicable ? "Yes" : "No")</td>
-                    @if (manage) { <td class="text-end"><button class="btn btn-sm @(r.AnnualGross is null ? "btn-accent" : "btn-soft")" data-bs-toggle="modal" data-bs-target="#salaryModal" data-set-action="/org/payroll/salaries/@r.EmployeeId" data-set-who="@r.Name">@(r.AnnualGross is null ? "Set salary" : "Revise")</button></td> }
+                    <td>@(r.AnnualGross is null ? "" : r.EsiApplicable ? "Yes" : "No")</td>
+                    @if (manage) { <td class="text-end"><button class="btn btn-sm @(r.AnnualGross is null ? "btn-accent" : "btn-soft")" data-bs-toggle="modal" data-bs-target="#salaryModal" data-set-action="/org/payroll/salaries/@r.EmployeeId" data-set-who="@r.Name" data-set-pf="@(r.PfApplicable ? "true" : "false")" data-set-esi="@(r.EsiApplicable ? "true" : "false")">@(r.AnnualGross is null ? "Set salary" : "Revise")</button></td> }
                 </tr>
             }</tbody>
         </table></div>
@@ -51,7 +52,9 @@
                     <select asp-for="@salary.SalaryStructureId" class="form-select">@foreach (var s in structures) { <option value="@s.Id">@s.Name</option> }</select></div>
                 <div class="col-12"><label asp-for="@salary.AnnualGross" class="form-label"></label><input asp-for="@salary.AnnualGross" class="form-control" step="1000" /><span asp-validation-for="@salary.AnnualGross"></span></div>
                 <div class="col-12"><label asp-for="@salary.EffectiveFrom" class="form-label"></label><input asp-for="@salary.EffectiveFrom" type="date" class="form-control" /></div>
-                <div class="col-12"><div class="form-check form-switch"><input asp-for="@salary.PfApplicable" class="form-check-input" /><label asp-for="@salary.PfApplicable" class="form-check-label"></label></div></div>
+                <div class="col-12"><div class="form-check form-switch"><input asp-for="@salary.PfApplicable" class="form-check-input" data-bind="pf" /><label asp-for="@salary.PfApplicable" class="form-check-label"></label></div></div>
+                <div class="col-12"><div class="form-check form-switch"><input asp-for="@salary.EsiApplicable" class="form-check-input" data-bind="esi" /><label asp-for="@salary.EsiApplicable" class="form-check-label"></label></div>
+                    <div class="form-text">ESIC is deducted only while the monthly gross is within the ESI wage limit and ESI is on in Payroll settings. Turn off for an employee who is exempt or covered elsewhere.</div></div>
                 <div class="col-12"><label asp-for="@salary.Remarks" class="form-label"></label><input asp-for="@salary.Remarks" class="form-control" placeholder="e.g. Annual increment 2026" /></div>
                 <div class="col-12"><div class="form-check"><input asp-for="@salary.PayArrears" class="form-check-input" /><label asp-for="@salary.PayArrears" class="form-check-label small"></label></div>
                     <div class="form-text">Only needed when the effective date falls in a month whose payroll is finalized. The difference from what was paid is added to the next payroll as arrears (or a recovery). PF/ESI on arrears are not added automatically.</div></div>
